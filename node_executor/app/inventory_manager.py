@@ -9,6 +9,8 @@ Un nodo necesita un nombre, la dirección ip del mismo y un usuario para operar.
 """
 
 from pathlib import Path
+# Validador al crear un nodo
+from pydantic import BaseModel, Field
 import subprocess
 import json
 import re
@@ -44,6 +46,14 @@ ANSIBLE_HOST = "ansible_host"
 ANSIBLE_USER = "ansible_user"
 ANSIBLE_PORT = "ansible_port" 
 
+
+# Clase para validar la creación de un nodo
+class NodeCreate(BaseModel):
+    name: str
+    role: str
+    ip_address: str
+    ssh_user: str
+    ssh_port: int = Field(default=22, ge=1, le=65535)
 
 
 ###############
@@ -318,7 +328,7 @@ def add_node(name: str, role: str, ip_address: str, ssh_user: str, ssh_port: int
 def remove_node(name: str) -> dict:
     """
     Este método se encarga de eliminar un nodo por el nombre indicado. Esto borra su archivo en host_vars
-    y se elimina del archivo hosts.yaml
+    y se elimina del archivo hosts.yaml.
     """
 
     __validate_node_name(name)
