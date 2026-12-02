@@ -1,5 +1,4 @@
 import subprocess
-import json
 from pathlib import Path
 from node_executor.app.inventory_manager import WORKER_GROUP, CONTROL_PLANE_GROUP, get_nodes_by_group, add_node
 
