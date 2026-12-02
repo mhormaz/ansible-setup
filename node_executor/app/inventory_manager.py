@@ -206,7 +206,7 @@ def get_nodes() -> dict[str,list]:
     return nodes
 
 
-def get_nodes(group_name: str) -> list[str]:
+def get_nodes_by_group(group_name: str) -> list[str]:
     """
     Devuelve un listado de los nodos del grupo solicitado
     """

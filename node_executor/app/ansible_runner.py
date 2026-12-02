@@ -1,7 +1,7 @@
 import subprocess
 import json
 from pathlib import Path
-from node_executor.app.inventory_manager import WORKER_GROUP, CONTROL_PLANE_GROUP, get_nodes, add_node
+from node_executor.app.inventory_manager import WORKER_GROUP, CONTROL_PLANE_GROUP, get_nodes_by_group, add_node
 
 
 ################
@@ -43,7 +43,7 @@ def run_playbook(operation: str, limit:str | None = None) -> dict:
 
     # Buscamos los hosts del grupo permitido
     try:
-        available_hosts = get_nodes(allowed_group)
+        available_hosts = get_nodes_by_group(allowed_group)
     except (ValueError) as error:
         return {
             "success": False,
