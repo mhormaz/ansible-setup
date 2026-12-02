@@ -1,7 +1,8 @@
 import subprocess
 import json
 from fastapi import FastAPI, HTTPException
-from node_executor.app.ansible_runner import run_playbook, get_inventory_nodes
+from node_executor.app.ansible_runner import run_playbook
+from node_executor.app.inventory_manager import get_nodes as inventory_get_nodes
 
 app = FastAPI(
     title="Node Executor",
@@ -22,9 +23,9 @@ async def health():
 @app.get("/nodes")
 async def get_nodes():
     try:
-        return get_inventory_nodes()
+        return inventory_get_nodes()
     except (subprocess.CalledProcessError, json.JSONDecodeError, RuntimeError) as error:
-        raise HTTPException(status_code=500,detail=str(error))
+        raise HTTPException(status_code=500, detail=str(error))
 
 # Las operaciones son: configure_worker, configure_control_plane
 @app.post("/operations/{operation}")

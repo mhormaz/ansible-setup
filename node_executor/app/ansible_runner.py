@@ -1,6 +1,8 @@
 import subprocess
 import json
 from pathlib import Path
+from node_executor.app.inventory_manager import get_hosts_by_group, WORKER_GROUP, CONTROL_PLANE_GROUP
+
 
 ################
 ## CONSTANTES ##
@@ -14,92 +16,17 @@ ALLOWED_OPERATIONS = {
     # Los playbooks solo se ejecutan si la máquina pertenece a ese grupo
     "configure_worker": {
         "playbook": "playbooks/kubernetes-nodes.yaml",
-        "group": "workers"
+        "group": WORKER_GROUP
     },
     "configure_control_plane": {
         "playbook": "playbooks/kubernetes-control-plane.yaml",
-        "group": "control_planes"
+        "group": CONTROL_PLANE_GROUP
     }
 }
-
-INVENTORY_FILE = ANSIBLE_PROJECT_DIR / "inventory/hosts.yaml"
 
 ###############
 ## FUNCIONES ##
 ###############
-
-def get_inventory_group_hosts(group_name: str) -> list[str]:
-    """
-     Se encarga de devolver un listado con todas las máquinas de un grupo seleccionado.
-    """
-
-    result = subprocess.run(
-        [
-            "ansible-inventory",
-            "-i", str(INVENTORY_FILE),
-            "--list"
-        ],
-        cwd=ANSIBLE_PROJECT_DIR,
-        capture_output=True,
-        text=True,
-        check=True
-    )
-
-    # Devolvemos los hots del grupo seleccionado
-    inventory = json.loads(result.stdout)
-    group = inventory.get(group_name, {})
-    return group.get("hosts", [])
-
-
-
-def get_inventory_hosts() -> list[str]:
-    """
-    Se encarga de devolver un listado con todas las máquinas del inventario.
-    """
-
-    # Recuperamos el inventario actual
-    result = subprocess.run(
-        # No es necesario especificar el inventario
-        ["ansible-inventory", "-i", str(INVENTORY_FILE), "--list"],
-        cwd=ANSIBLE_PROJECT_DIR,
-        capture_output=True,
-        text=True,
-        check=True
-    )
-
-    # Lo cargamos usando la biblioteca json (es el formato del inventario que devuelve el comando anterior)
-    inventory = json.loads(result.stdout)
-
-    # Guardamos dentro de un set los hosts
-    hosts = set()
-    for group in inventory.values():
-        if isinstance(group, dict):
-            hosts.update(group.get("hosts", []))
-
-    return sorted(hosts)
-
-
-
-def get_inventory_nodes() -> dict:
-    """
-    Se encarga de devolver un listado con todas las máquinas del inventario agrupadas por worker y control-plane.
-    """
-
-    result = subprocess.run(
-        ["ansible-inventory", "-i", str(INVENTORY_FILE), "--list"],
-        cwd=ANSIBLE_PROJECT_DIR,
-        capture_output=True,
-        text=True,
-        check=True
-    )
-
-    inventory = json.loads(result.stdout)
-    # Devolvemos un diccionario con los grupos, workers y control_planes
-    return {
-        "workers": inventory.get("workers", {}).get("hosts", []),
-        "control_planes": inventory.get("control_planes", {}).get("hosts", [])
-    }
-
 
 
 def run_playbook(operation: str, limit:str | None = None) -> dict:
@@ -117,7 +44,7 @@ def run_playbook(operation: str, limit:str | None = None) -> dict:
 
     #Buscamos los hosts del grupo permitido
     try:
-        available_hosts = get_inventory_group_hosts(allowed_group)
+        available_hosts = get_hosts_by_group(allowed_group)
     except (subprocess.CalledProcessError, json.JSONDecodeError) as error:
         return {
             "success": False,

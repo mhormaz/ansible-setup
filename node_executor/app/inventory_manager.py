@@ -1,5 +1,7 @@
 
 from pathlib import Path
+import subprocess
+import json
 import re
 import yaml
 
@@ -44,25 +46,29 @@ def _load_yaml(file_path: Path) -> dict:
     with file_path.open("r", encoding="utf-8") as file:
         return yaml.safe_load(file) or {}
 
-
-def _get_group_hosts(inventory: dict, group_name: str) -> list[str]:
+   
+def _load_json_inventory() -> any:
     """
-    Se encarga de obtener los hosts de un grupo del inventario especificados.
+    Se encarga leer la salida del comando ansible-inventory para generar un json del inventario
     """
+    # Recuperamos el inventario actual
+    result = subprocess.run(
+        # No es necesario especificar el inventario
+        ["ansible-inventory", "-i", str(INVENTORY_FILE), "--list"],
+        cwd=ANSIBLE_PROJECT_DIR,
+        capture_output=True,
+        text=True,
+        check=True
+    )
 
-    try:
-        groups = inventory["all"]["children"]["k8sNodes"]["children"]
-        hosts = groups[group_name]["hosts"]
-
-        return list(hosts.keys())
-
-    except KeyError:
-        raise ValueError(f"No se encuentra el grupo '{group_name}' en el inventario")
+    # Lo cargamos usando la biblioteca json (es el formato del inventario que devuelve el comando anterior)
+    return json.loads(result.stdout)
 
 
 def _get_node_data(name: str, role: str) -> dict:
     """
-    Se encarga de obtener los datos de un host concreto.
+    Se encarga de obtener los datos de un host concreto. 
+    Se comprueba su archivo YAML en el directorio host_vars.
     """
 
     host_vars = {}
@@ -80,19 +86,45 @@ def _get_node_data(name: str, role: str) -> dict:
     }
 
 
-def get_nodes() -> dict:
+def get_inventory_hosts_list() -> list[str]:
     """
-    Se encarga de devolver todos los nodos registrados, agrupados por rol, como diccionario.
+    Se encarga de devolver un listado con todas las máquinas del inventario.
     """
 
-    inventory = _load_yaml(INVENTORY_FILE)
+    # Lo cargamos usando la biblioteca json (es el formato del inventario que devuelve el comando anterior)
+    inventory = _load_json_inventory()
+
+    # Guardamos dentro de un set los hosts
+    hosts = set()
+    for group in inventory.values():
+        if isinstance(group, dict):
+            hosts.update(group.get("hosts", []))
+
+    return sorted(hosts)
+
+
+def get_hosts_by_group(group_name: str) -> list[str]:
+    """
+     Se encarga de devolver un listado con todas las máquinas de un grupo seleccionado.
+    """
+
+    # Devolvemos los hots del grupo seleccionado
+    inventory = _load_json_inventory()
+    group = inventory.get(group_name, {})
+    return group.get("hosts", [])
+
+
+def get_nodes() -> dict[str,list]:
+    """
+    Se encarga de devolver un listado con todas las máquinas del inventario mostrando sus datos (nombre, rol, grupo...).
+    """
+
     nodes = {WORKER_GROUP: [], CONTROL_PLANE_GROUP: []}
-
     # Itera el inventario por clave (grupo) valor (rol) de los datos del grupo y rol
     for group_name, role in NODE_GROUPS.items():
         # Nodos de un grupo concreto
-        hosts = _get_group_hosts(inventory, group_name)
-        nodes[group_name] = [ _get_node_data(name, role) for name in hosts]
+        hosts = get_hosts_by_group(group_name)
+        nodes[group_name] = [_get_node_data(name, role) for name in hosts]
 
     return nodes
 
@@ -107,12 +139,10 @@ def get_node(name: str) -> dict | None:
     if not re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9_-]*", name):
         raise ValueError("El nombre del nodo no es válido")
 
-    inventory = _load_yaml(INVENTORY_FILE)
-
-    for group_name, role in NODE_GROUPS.items():
-        hosts = _get_group_hosts(inventory, group_name)
+    for group_name, hosts in get_nodes().items():
         # Si existe el nombre del nodo especificado, se devuelven sus datos
         if name in hosts:
-            return _get_node_data(name, role)
+            # NODE_GROUPS[group_name] resuelve el nombre del rol del grupo
+            return _get_node_data(name, NODE_GROUPS[group_name])
 
     return None
