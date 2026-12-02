@@ -1,7 +1,7 @@
 import subprocess
 import json
 from pathlib import Path
-from node_executor.app.inventory_manager import get_hosts_by_group, WORKER_GROUP, CONTROL_PLANE_GROUP
+from node_executor.app.inventory_manager import WORKER_GROUP, CONTROL_PLANE_GROUP, get_nodes, add_node
 
 
 ################
@@ -28,7 +28,6 @@ ALLOWED_OPERATIONS = {
 ## FUNCIONES ##
 ###############
 
-
 def run_playbook(operation: str, limit:str | None = None) -> dict:
     """
     Ejecuta un playbook de Ansible en función de la operación seleccionada.
@@ -42,13 +41,20 @@ def run_playbook(operation: str, limit:str | None = None) -> dict:
     playbook = operation_pair["playbook"]
     allowed_group = operation_pair["group"]
 
-    #Buscamos los hosts del grupo permitido
+    # Buscamos los hosts del grupo permitido
     try:
-        available_hosts = get_hosts_by_group(allowed_group)
-    except (subprocess.CalledProcessError, json.JSONDecodeError) as error:
+        available_hosts = get_nodes(allowed_group)
+    except (ValueError) as error:
         return {
             "success": False,
             "error": f"No se pudo consultar el inventario: {error}"
+        }
+    
+    # Si no hay hosts, se indica
+    if available_hosts:
+        return {
+            "success": False,
+            "error": f"No hay nodos en el inventario que sean del grupo: {allowed_group}"
         }
 
     # Si se ha seleccionado una serie de máquinas a las que aplicar el comando, se comprueba si pertenecen al grupo permitido
@@ -107,3 +113,7 @@ def run_playbook(operation: str, limit:str | None = None) -> dict:
             "success": False,
             "error": str(error)
         }
+
+
+def prueba():
+    add_node("name", "role: str", "ip_address: str", "ssh_user: str", 3)

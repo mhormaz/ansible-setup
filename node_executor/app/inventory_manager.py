@@ -1,15 +1,27 @@
+"""Temporary files.
+
+Este módulo sirve para manipular el inventario de Ansible de este repositorio.
+Se utilizan los archivos físicos para determinar el inventario, tanto para
+lectura como para escritura. 
+
+De forma simple, se permite leer el inventario, crear nuevos nodos y eliminar los existentes.
+Un nodo necesita un nombre, la dirección ip del mismo y un usuario para operar.
+"""
 
 from pathlib import Path
 import subprocess
 import json
 import re
 import yaml
+import ipaddress
+import os
+import tempfile
 
 ################
 ## CONSTANTES ##
 ################
 
-# Directorio raíz del repo ansible-setup (subir dos niveles de la carpeta de ejecución del executor)
+# Directorio raíz del repo Ansible-setup (subir dos niveles de la carpeta de ejecución del executor)
 ANSIBLE_PROJECT_DIR = Path(__file__).resolve().parents[2]
 
 # Directorios del inventario
@@ -38,15 +50,8 @@ ANSIBLE_PORT = "ansible_port"
 ## FUNCIONES ##
 ###############
 
-def _load_yaml(file_path: Path) -> dict:
-    """
-    Se encarga de leer un archivo YAML y devuelve su contenido, en forma de diccionario.
-    """
-
-    with file_path.open("r", encoding="utf-8") as file:
-        return yaml.safe_load(file) or {}
-
-   
+# Funciones usando los comandos de Ansible (se mantienen en el código por ahora, pero se borrarán)
+@DeprecationWarning
 def _load_json_inventory() -> any:
     """
     Se encarga leer la salida del comando ansible-inventory para generar un json del inventario
@@ -63,29 +68,7 @@ def _load_json_inventory() -> any:
 
     # Lo cargamos usando la biblioteca json (es el formato del inventario que devuelve el comando anterior)
     return json.loads(result.stdout)
-
-
-def _get_node_data(name: str, role: str) -> dict:
-    """
-    Se encarga de obtener los datos de un host concreto. 
-    Se comprueba su archivo YAML en el directorio host_vars.
-    """
-
-    host_vars = {}
-    # Archivo con las variables del nodo
-    host_vars_file = HOST_VARS_DIR / f"{name}.yaml"
-    if host_vars_file.exists():
-        host_vars = _load_yaml(host_vars_file)
-
-    return {
-        "name": name,
-        "role": role,
-        "ip_address": host_vars.get(ANSIBLE_HOST),
-        "ssh_user": host_vars.get(ANSIBLE_USER),
-        "ssh_port": host_vars.get(ANSIBLE_PORT, 22) # Si no existe, por defecto el puerto shh es 22
-    }
-
-
+@DeprecationWarning
 def get_inventory_hosts_list() -> list[str]:
     """
     Se encarga de devolver un listado con todas las máquinas del inventario.
@@ -101,8 +84,7 @@ def get_inventory_hosts_list() -> list[str]:
             hosts.update(group.get("hosts", []))
 
     return sorted(hosts)
-
-
+@DeprecationWarning
 def get_hosts_by_group(group_name: str) -> list[str]:
     """
      Se encarga de devolver un listado con todas las máquinas de un grupo seleccionado.
@@ -114,24 +96,88 @@ def get_hosts_by_group(group_name: str) -> list[str]:
     return group.get("hosts", [])
 
 
-def get_nodes() -> dict[str,list]:
+# Funciones de inventario usando los archivos físicos del inventario
+
+### Funciones utilitarias ###
+
+def __load_yaml(file_path: Path) -> dict:
     """
-    Se encarga de devolver un listado con todas las máquinas del inventario mostrando sus datos (nombre, rol, grupo...).
+    Se encarga de leer un archivo YAML y devuelve su contenido, en forma de diccionario.
     """
 
-    nodes = {WORKER_GROUP: [], CONTROL_PLANE_GROUP: []}
-    # Itera el inventario por clave (grupo) valor (rol) de los datos del grupo y rol
-    for group_name, role in NODE_GROUPS.items():
-        # Nodos de un grupo concreto
-        hosts = get_hosts_by_group(group_name)
-        nodes[group_name] = [_get_node_data(name, role) for name in hosts]
-
-    return nodes
+    with file_path.open("r", encoding="utf-8") as file:
+        return yaml.safe_load(file) or {}
 
 
-def get_node(name: str) -> dict | None:
+def __write_yaml(file_path: Path, data: dict) -> None:
     """
-    Devuelve los datos de un nodo existente. Si no, devuelve None.
+    Escribe un archivo YAML de forma atómica.
+    """
+
+    file_path.parent.mkdir(parents=True, exist_ok=True)
+    temp_path = None
+
+    try:
+        with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", dir=file_path.parent, delete=False) as temp_file:
+            yaml.safe_dump(data, temp_file, sort_keys=False, allow_unicode=True)
+            temp_path = Path(temp_file.name)
+        os.replace(temp_path, file_path)
+
+    finally:
+        if temp_path and temp_path.exists():
+            temp_path.unlink()
+
+
+def __get_group_hosts(inventory: dict, group_name: str) -> list[str]:
+    """
+    Se encarga de obtener los hosts de un grupo del inventario especificados.
+    """
+
+    try:
+        groups = inventory["all"]["children"]["k8sNodes"]["children"]
+        hosts = groups[group_name]["hosts"]
+
+        return list(hosts.keys())
+
+    except KeyError:
+        raise ValueError(f"No se encuentra el grupo '{group_name}' en el inventario")
+
+
+def __get_inventory_group(inventory: dict, group_name: str) -> dict:
+    """
+    Se encarga de devolver la estructura de un grupo del inventario.
+    """
+
+    try:
+        return inventory["all"]["children"]["k8sNodes"]["children"][group_name]
+
+    except KeyError:
+        raise ValueError(f"No se encuentra el grupo '{group_name}' en el inventario")
+
+
+def __get_node_data(name: str, role: str) -> dict:
+    """
+    Se encarga de obtener los datos de un host concreto. 
+    Se comprueba su archivo YAML en el directorio host_vars.
+    """
+
+    host_vars = {}
+    # Archivo con las variables del nodo
+    host_vars_file = HOST_VARS_DIR / f"{name}.yaml"
+    if host_vars_file.exists():
+        host_vars = __load_yaml(host_vars_file)
+
+    return {
+        "name": name,
+        "role": role,
+        "ip_address": host_vars.get(ANSIBLE_HOST),
+        "ssh_user": host_vars.get(ANSIBLE_USER),
+        "ssh_port": host_vars.get(ANSIBLE_PORT, 22) # Si no existe, por defecto el puerto shh es 22
+    }
+
+def __validate_node_name(name: str) -> None:
+    """
+    Comprueba que el nombre del nodo sea válido.
     """
 
     # Expresión regular para el nombre del nodo, letras, números, con un carácter como mínimo, que no sea ni "-" ni "_".
@@ -139,10 +185,135 @@ def get_node(name: str) -> dict | None:
     if not re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9_-]*", name):
         raise ValueError("El nombre del nodo no es válido")
 
-    for group_name, hosts in get_nodes().items():
+
+
+### Funciones pensadas para ser expuestas ###
+
+def get_nodes() -> dict[str,list]:
+    """
+    Se encarga de devolver un listado con todas las máquinas del inventario mostrando sus datos (nombre, rol, grupo...).
+    """
+
+    inventory = __load_yaml(INVENTORY_FILE)
+    nodes = {WORKER_GROUP: [], CONTROL_PLANE_GROUP: []}
+
+    # Itera el inventario por clave (grupo) valor (rol) de los datos del grupo y rol
+    for group_name, role in NODE_GROUPS.items():
+        # Nodos de un grupo concreto
+        hosts = __get_group_hosts(inventory, group_name)
+        nodes[group_name] = [ __get_node_data(name, role) for name in hosts]
+
+    return nodes
+
+
+def get_nodes(group_name: str) -> list[str]:
+    """
+    Devuelve un listado de los nodos del grupo solicitado
+    """
+
+    inventory = __load_yaml(INVENTORY_FILE)
+    return __get_group_hosts(inventory, group_name)
+
+
+def get_node(name: str) -> dict | None:
+    """
+    Devuelve los datos de un nodo existente. Si no, devuelve None.
+    """
+
+    __validate_node_name(name)
+
+    inventory = __load_yaml(INVENTORY_FILE)  
+
+    for group_name, role in NODE_GROUPS.items():
+        hosts = __get_group_hosts(inventory, group_name)
         # Si existe el nombre del nodo especificado, se devuelven sus datos
         if name in hosts:
-            # NODE_GROUPS[group_name] resuelve el nombre del rol del grupo
-            return _get_node_data(name, NODE_GROUPS[group_name])
+            return __get_node_data(name, role)
 
     return None
+
+
+
+
+
+
+def add_node(name: str, role: str, ip_address: str, ssh_user: str, ssh_port: int = 22) -> dict:
+    """
+    Se encarga de registrar un nodo en el inventario de Ansible, validando los datos introducidos.
+    """
+
+    __validate_node_name(name)
+
+    # Validar rol
+    group_name = ""
+    for allowed_group, allowed_role in NODE_GROUPS.items():
+        if allowed_role == role:
+            group_name = allowed_group
+            continue
+    if not group_name:
+        raise ValueError(f"Rol no válido: {role}")
+
+    # Validar dirección IP
+    try:
+        ipaddress.ip_address(ip_address)
+    except ValueError:
+        raise ValueError("La dirección IP no es válida")
+
+    # Validar usuario SSH
+    if not isinstance(ssh_user, str) or not re.fullmatch(r"[a-zA-Z0-9_.-]+", ssh_user):
+        raise ValueError("El usuario SSH no es válido")
+
+    # Validar puerto
+    if not isinstance(ssh_port, int) or isinstance(ssh_port, bool):
+        raise ValueError("El puerto SSH debe ser un número entero")
+
+    if not 1 <= ssh_port <= 65535:
+        raise ValueError("El puerto SSH debe estar entre 1 y 65535")
+
+
+    # Leer inventario
+    inventory = __load_yaml(INVENTORY_FILE)
+
+    # Comprobar que no existe ya en los grupos gestionados
+    for current_group in NODE_GROUPS:
+        if name in __get_group_hosts(inventory, current_group):
+            raise ValueError(f"El nodo '{name}' ya está registrado")
+
+    # Comprobar que no existe un host_vars con ese nombre
+    host_vars_file = HOST_VARS_DIR / f"{name}.yaml"
+    if host_vars_file.exists():
+        raise ValueError(f"Ya existe un archivo de configuración para '{name}'")
+
+    # Obtener grupo de destino
+    group = __get_inventory_group(inventory, group_name)
+    hosts = group.setdefault("hosts", {})
+
+    # Añadir el nodo al inventario
+    hosts[name] = None
+
+    # Crear variables específicas del nodo
+    host_vars = {
+        ANSIBLE_HOST: ip_address,
+        ANSIBLE_USER: ssh_user,
+        ANSIBLE_PORT: ssh_port
+    }
+
+    # Escribir primero host_vars
+    __write_yaml(host_vars_file, host_vars)
+
+    try:
+        # Actualizar inventario
+        __write_yaml(INVENTORY_FILE, inventory)
+
+    except Exception:
+        # Si falla el inventario, eliminar el host_vars recién creado
+        host_vars_file.unlink(missing_ok=True)
+        raise
+
+    return {
+        "name": name,
+        "role": role,
+        "ip_address": ip_address,
+        "ssh_user": ssh_user,
+        "ssh_port": ssh_port
+    }
