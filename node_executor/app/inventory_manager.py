@@ -245,12 +245,12 @@ def add_node(name: str, role: str, ip_address: str, ssh_user: str, ssh_port: int
     __validate_node_name(name)
 
     # Validar rol
-    group_name = ""
+    group_name = None
     for allowed_group, allowed_role in NODE_GROUPS.items():
         if allowed_role == role:
             group_name = allowed_group
-            continue
-    if not group_name:
+            break
+    if group_name is None:
         raise ValueError(f"Rol no válido: {role}")
 
     # Validar dirección IP
@@ -289,7 +289,7 @@ def add_node(name: str, role: str, ip_address: str, ssh_user: str, ssh_port: int
     hosts = group.setdefault("hosts", {})
 
     # Añadir el nodo al inventario
-    hosts[name] = ""
+    hosts[name] = None
 
     # Crear variables específicas del nodo
     host_vars = {
@@ -316,4 +316,52 @@ def add_node(name: str, role: str, ip_address: str, ssh_user: str, ssh_port: int
         "ip_address": ip_address,
         "ssh_user": ssh_user,
         "ssh_port": ssh_port
+    }
+
+
+def remove_node(name: str) -> dict:
+    """
+    Este método se encarga de eliminar un nodo por el nombre indicado. Esto borra su archivo en host_vars
+    y se elimina del archivo hosts.yaml
+    """
+
+    __validate_node_name(name)
+
+    inventory = __load_yaml(INVENTORY_FILE)
+
+    node_group = None
+    node_role = None
+
+    # Buscar el nodo y determinar su grupo
+    for group_name, role in NODE_GROUPS.items():
+        # Hacemos el listado de cada grupo, para revisar si el nodo está presente
+        if name in __get_group_hosts(inventory, group_name):
+            node_group = group_name
+            node_role = role
+            break
+
+    if node_group is None:
+        raise ValueError(f"El nodo '{name}' no está registrado")
+
+    # Evitar eliminar el último control-plane
+    if node_group == CONTROL_PLANE_GROUP:
+        hosts = __get_group_hosts(inventory, node_group)
+        if len(hosts) <= 1:
+            raise ValueError("No se puede eliminar el último control-plane")
+
+    # Eliminar del inventario
+    group = __get_inventory_group(inventory, node_group)
+    del group["hosts"][name]
+
+    # Guardar inventario
+    __write_yaml(INVENTORY_FILE, inventory)
+
+    # Eliminar archivo host_vars, si existe
+    host_vars_file = HOST_VARS_DIR / f"{name}.yaml"
+    host_vars_file.unlink(missing_ok=True)
+
+    return {
+        "name": name,
+        "role": node_role,
+        "removed": True
     }

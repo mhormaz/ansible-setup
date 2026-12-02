@@ -24,7 +24,7 @@ async def health():
 async def get_nodes():
     try:
         return inventory_get_nodes()
-    except (subprocess.CalledProcessError, json.JSONDecodeError, RuntimeError) as error:
+    except Exception as error:
         raise HTTPException(status_code=500, detail=str(error))
 
 # Las operaciones son: configure_worker, configure_control_plane
