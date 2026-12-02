@@ -289,7 +289,7 @@ def add_node(name: str, role: str, ip_address: str, ssh_user: str, ssh_port: int
     hosts = group.setdefault("hosts", {})
 
     # Añadir el nodo al inventario
-    hosts[name] = None
+    hosts[name] = ""
 
     # Crear variables específicas del nodo
     host_vars = {
