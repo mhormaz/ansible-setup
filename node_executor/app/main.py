@@ -1,6 +1,8 @@
 from fastapi import FastAPI, HTTPException
+# Validador para clases
+from pydantic import BaseModel, Field
 from node_executor.app.ansible_runner import run_playbook
-from node_executor.app.inventory_manager import NodeCreate, get_nodes, add_node, remove_node
+from node_executor.app.inventory_manager import get_nodes, add_node, update_node, remove_node
 
 
 app = FastAPI(
@@ -8,6 +10,26 @@ app = FastAPI(
     description="Servicio de ejecución de operaciones Ansible",
     version="1.0.0"
 )
+
+
+#######################
+## CLASES VALIDADORAS##
+#######################
+
+# Clase para validar la creación de un nodo
+class NodeCreate(BaseModel):
+    name: str
+    role: str
+    ip_address: str
+    ssh_user: str
+    ssh_port: int = Field(default=22, ge=1, le=65535)
+
+# Clase para validar la actualización de un nodo
+class NodeUpdate(BaseModel):
+    ip_address: str
+    ssh_user: str
+    ssh_port: int = Field(default=22, ge=1, le=65535)
+
 
 
 #################
@@ -54,7 +76,24 @@ async def create_node(node: NodeCreate):
 
     except Exception as error:
         raise HTTPException(status_code=400, detail=str(error))
-    
+
+
+@app.put("/nodes/{name}")
+async def edit_node(name: str, node: NodeUpdate):
+    try:
+        return update_node(
+            name=name,
+            ip_address=node.ip_address,
+            ssh_user=node.ssh_user,
+            ssh_port=node.ssh_port
+        )
+
+    except LookupError as error:
+        raise HTTPException(status_code=404, detail=str(error))
+
+    except ValueError as error:
+        raise HTTPException(status_code=400, detail=str(error))
+
 
 @app.delete("/nodes/{name}")
 async def delete_node(name: str):
@@ -63,4 +102,3 @@ async def delete_node(name: str):
 
     except Exception as error:
         raise HTTPException(status_code=404, detail=str(error))
-    

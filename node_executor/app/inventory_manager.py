@@ -9,8 +9,6 @@ Un nodo necesita un nombre, la dirección ip del mismo y un usuario para operar.
 """
 
 from pathlib import Path
-# Validador al crear un nodo
-from pydantic import BaseModel, Field
 import subprocess
 import json
 import re
@@ -46,14 +44,6 @@ ANSIBLE_HOST = "ansible_host"
 ANSIBLE_USER = "ansible_user"
 ANSIBLE_PORT = "ansible_port" 
 
-
-# Clase para validar la creación de un nodo
-class NodeCreate(BaseModel):
-    name: str
-    role: str
-    ip_address: str
-    ssh_user: str
-    ssh_port: int = Field(default=22, ge=1, le=65535)
 
 
 ###############
@@ -185,9 +175,10 @@ def __get_node_data(name: str, role: str) -> dict:
         "ssh_port": host_vars.get(ANSIBLE_PORT, 22) # Si no existe, por defecto el puerto shh es 22
     }
 
+
 def __validate_node_name(name: str) -> None:
     """
-    Comprueba que el nombre del nodo sea válido.
+    Se encarga de comprobar que el nombre del nodo sea válido.
     """
 
     # Expresión regular para el nombre del nodo, letras, números, con un carácter como mínimo, que no sea ni "-" ni "_".
@@ -195,6 +186,27 @@ def __validate_node_name(name: str) -> None:
     if not re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9_-]*", name):
         raise ValueError("El nombre del nodo no es válido")
 
+
+def __validate_node_conn(ip_address: str, ssh_user: str, ssh_port: int) -> None:
+    """
+    Se encarga de validar los datos comunes de un nodo. Estos datos pertenecen
+    a la parte de la comunicación del nodo.
+    """
+    # Validación de dirección IP
+    try:
+        ipaddress.ip_address(ip_address)
+    except ValueError:
+        raise ValueError("La dirección IP no es válida")
+
+    # Validación de usuario SSH
+    if not isinstance(ssh_user, str) or not re.fullmatch(r"[a-zA-Z0-9_.-]+", ssh_user):
+        raise ValueError("El usuario SSH no es válido")
+
+    # Validación de puerto
+    if not isinstance(ssh_port, int) or isinstance(ssh_port, bool):
+        raise ValueError("El puerto SSH debe ser un número entero")
+    if not 1 <= ssh_port <= 65535:
+        raise ValueError("El puerto SSH debe estar entre 1 y 65535")
 
 
 ### Funciones pensadas para ser expuestas ###
@@ -245,12 +257,12 @@ def get_node(name: str) -> dict | None:
 
 def add_node(name: str, role: str, ip_address: str, ssh_user: str, ssh_port: int = 22) -> dict:
     """
-    Se encarga de registrar un nodo en el inventario de Ansible, validando los datos introducidos.
+    Este método se encarga de registrar un nodo en el inventario de Ansible, validando los datos introducidos.
     """
 
     __validate_node_name(name)
 
-    # Validar rol
+    # Validación del rol
     group_name = None
     for allowed_group, allowed_role in NODE_GROUPS.items():
         if allowed_role == role:
@@ -259,56 +271,41 @@ def add_node(name: str, role: str, ip_address: str, ssh_user: str, ssh_port: int
     if group_name is None:
         raise ValueError(f"Rol no válido: {role}")
 
-    # Validar dirección IP
-    try:
-        ipaddress.ip_address(ip_address)
-    except ValueError:
-        raise ValueError("La dirección IP no es válida")
+    # Validación de los campos relacionados con la conexión del nodo
+    __validate_node_conn(ip_address, ssh_user, ssh_port)
 
-    # Validar usuario SSH
-    if not isinstance(ssh_user, str) or not re.fullmatch(r"[a-zA-Z0-9_.-]+", ssh_user):
-        raise ValueError("El usuario SSH no es válido")
-
-    # Validar puerto
-    if not isinstance(ssh_port, int) or isinstance(ssh_port, bool):
-        raise ValueError("El puerto SSH debe ser un número entero")
-
-    if not 1 <= ssh_port <= 65535:
-        raise ValueError("El puerto SSH debe estar entre 1 y 65535")
-
-
-    # Leer inventario
+    # Lectura de inventario
     inventory = __load_yaml(INVENTORY_FILE)
 
-    # Comprobar que no existe ya en los grupos gestionados
+    # Comprobación de que no existe ya en los grupos gestionados
     for current_group in NODE_GROUPS:
         if name in __get_group_hosts(inventory, current_group):
             raise ValueError(f"El nodo '{name}' ya está registrado")
 
-    # Comprobar que no existe un host_vars con ese nombre
+    # Comprobación de que no existe un host_vars con ese nombre
     host_vars_file = HOST_VARS_DIR / f"{name}.yaml"
     if host_vars_file.exists():
         raise ValueError(f"Ya existe un archivo de configuración para '{name}'")
 
-    # Obtener grupo de destino
+    # Obtención del grupo de destino
     group = __get_inventory_group(inventory, group_name)
     hosts = group.setdefault("hosts", {})
 
-    # Añadir el nodo al inventario
+    # Adición del nodo al inventario
     hosts[name] = None
 
-    # Crear variables específicas del nodo
+    # Creación de variables específicas del nodo
     host_vars = {
         ANSIBLE_HOST: ip_address,
         ANSIBLE_USER: ssh_user,
         ANSIBLE_PORT: ssh_port
     }
 
-    # Escribir primero host_vars
+    # Escritura host_vars
     __write_yaml(host_vars_file, host_vars)
 
     try:
-        # Actualizar inventario
+        # Actualización del inventario
         __write_yaml(INVENTORY_FILE, inventory)
 
     except Exception:
@@ -337,32 +334,30 @@ def remove_node(name: str) -> dict:
 
     node_group = None
     node_role = None
-
-    # Buscar el nodo y determinar su grupo
+    # Búsqueda del nodo y determinación de su grupo
     for group_name, role in NODE_GROUPS.items():
         # Hacemos el listado de cada grupo, para revisar si el nodo está presente
         if name in __get_group_hosts(inventory, group_name):
             node_group = group_name
             node_role = role
             break
-
     if node_group is None:
         raise ValueError(f"El nodo '{name}' no está registrado")
 
-    # Evitar eliminar el último control-plane
+    # Evitar eliminación  del último control-plane
     if node_group == CONTROL_PLANE_GROUP:
         hosts = __get_group_hosts(inventory, node_group)
         if len(hosts) <= 1:
             raise ValueError("No se puede eliminar el último control-plane")
 
-    # Eliminar del inventario
+    # Eliminación del inventario
     group = __get_inventory_group(inventory, node_group)
     del group["hosts"][name]
 
-    # Guardar inventario
+    # Guardar el inventario
     __write_yaml(INVENTORY_FILE, inventory)
 
-    # Eliminar archivo host_vars, si existe
+    # Eliminación del archivo host_vars, si existe
     host_vars_file = HOST_VARS_DIR / f"{name}.yaml"
     host_vars_file.unlink(missing_ok=True)
 
@@ -370,4 +365,49 @@ def remove_node(name: str) -> dict:
         "name": name,
         "role": node_role,
         "removed": True
+    }
+
+
+def update_node(name: str, ip_address: str, ssh_user: str, ssh_port: int = 22) -> dict:
+    """
+    Este método se encarga de modificar un nodo existente, modificando las propiedades,
+    asociadas a los archivos de variables de Ansible.
+    """
+
+    # Validaciones
+    __validate_node_name(name)
+    __validate_node_conn(ip_address, ssh_user, ssh_port)
+
+    # Comprobación de que el nodo existe en el inventario
+    inventory = __load_yaml(INVENTORY_FILE)
+    node_role = None
+    for group_name, role in NODE_GROUPS.items():
+        if name in __get_group_hosts(inventory, group_name):
+            node_role = role
+            break
+    if node_role is None:
+        raise LookupError(f"El nodo '{name}' no está registrado")
+
+    # Configuración actual
+    host_vars_file = HOST_VARS_DIR / f"{name}.yaml"
+
+    if host_vars_file.exists():
+        host_vars = __load_yaml(host_vars_file)
+    else:
+        host_vars = {}
+
+    # Actualización de los campos editables
+    host_vars[ANSIBLE_HOST] = ip_address
+    host_vars[ANSIBLE_USER] = ssh_user
+    host_vars[ANSIBLE_PORT] = ssh_port
+
+    # Guardar cambios
+    __write_yaml(host_vars_file, host_vars)
+
+    return {
+        "name": name,
+        "role": node_role,
+        "ip_address": ip_address,
+        "ssh_user": ssh_user,
+        "ssh_port": ssh_port
     }
