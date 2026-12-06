@@ -16,3 +16,4 @@ CRI_SOCKET: "unix:///var/run/crio/crio.sock"
 
 # Variables para node executor por defecto
 NODE_EXECUTOR_ROLE: "worker"
+NODE_EXECUTOR_API: "http://127.0.0.1:8001"

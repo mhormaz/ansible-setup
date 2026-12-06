@@ -1,11 +1,11 @@
 - name: Registrar nuevo control-plane
   ansible.builtin.uri:
-    url: "{{ node_executor_api }}/nodes"
+    url: "{{ NODE_EXECUTOR_API }}/nodes"
     method: POST
     body_format: json
     body:
       name: "{{ inventory_hostname }}"
-      role: "{{ NODE_ROLE }}"
+      role: "{{ NODE_EXECUTOR_ROLE }}"
       ip_address: "{{ ansible_default_ipv4.address }}"
       ssh_user: "{{ ansible_user }}"
       ssh_port: 22
