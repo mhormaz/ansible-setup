@@ -57,7 +57,11 @@ repo_download() {
     echo "================================================="
 
     # Usuario que ejecuta el script
-    TARGET_USER="$(id -un)"
+    if [[ -n "${SUDO_USER:-}" && "$SUDO_USER" != "root" ]]; then
+        TARGET_USER="$SUDO_USER"
+    else
+        TARGET_USER="$(id -un)"
+    fi
 
     # Directorio Home del usuario ("cut -d: -f6" pilla el sexto elemento separado por ":")
     TARGET_HOME=$(getent passwd "$TARGET_USER" | cut -d: -f6)
@@ -84,8 +88,9 @@ prepare_control_plane() {
 
     echo "Debe introducir la contraseña de administrador (sudo)"
 
+    cd ${TARGET_DIR}
     # Se usa una copia de estructura del inventario usando datos locales para ejecutar el playbook
-    ansible-playbook -i "${TARGET_DIR}/inventario-local.yaml" "${TARGET_DIR}/playbooks/kubernetes-control-plane.yaml" -K -e "@all-variables.yaml"
+    ansible-playbook -i "inventario-local.yaml" "playbooks/kubernetes-control-plane.yaml" -K -e "@all-variables.yaml"
 }
 
 func_install() {
