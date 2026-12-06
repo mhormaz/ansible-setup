@@ -66,6 +66,18 @@ register_worker() {
 
     echo "[OK] Se ha aprovisionado correctamente el nodo:"
     echo "$RESPONSE" | python3 -m json.tool
+
+
+    echo "=========================="
+    echo "INCORPORACIÓN AL CLUSTER"
+    echo "=========================="
+
+    # Aprovisionamiento del nodo
+    RESPONSE=$(curl --silent --show-error --fail-with-body \
+        --request POST "${API_URL}/nodes/${HOSTNAME}/joincluster")
+
+    echo "[OK] Se ha unido correctamente el nodo al cluster:"
+    echo "$RESPONSE" | python3 -m json.tool
 }
 
 func_install() {

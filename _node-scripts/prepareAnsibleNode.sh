@@ -84,7 +84,6 @@ prepare_control_plane() {
 
     echo "Debe introducir la contraseña de administrador (sudo) de ${TARGET_USER}"
 
-    cd ${TARGET_DIR}
     # Se usa una copia de estructura del inventario usando datos locales para ejecutar el playbook
     sudo -u ${TARGET_USER} bash -c "cd ${TARGET_DIR} && ansible-playbook -i inventario-local.yaml playbooks/kubernetes-control-plane.yaml -K -e '@all-variables.yaml'"
 }
