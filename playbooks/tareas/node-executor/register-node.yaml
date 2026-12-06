@@ -4,9 +4,9 @@
     method: POST
     body_format: json
     body:
-      name: "{{ inventory_hostname }}"
+      name: "{{ NODE_EXECUTER_HOSTNAME }}"
       role: "{{ NODE_EXECUTOR_ROLE }}"
       ip_address: "{{ ansible_default_ipv4.address }}"
-      ssh_user: "{{ ansible_user }}"
+      ssh_user: "{{ NODE_EXECUTOR_USER }}"
       ssh_port: 22
     status_code: 201
