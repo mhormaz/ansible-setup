@@ -7,3 +7,11 @@ CLUSTER_CIDR: 193.168.0.0/16
 
 # Versión de CALICO, que es el CNI elegido
 CALICO_VERSION: v3.33.0
+
+# Variables para el servicio node-executor
+NODE_EXECUTOR_USER: "{{ ansible_facts.user_dir }}" # Usuario con el que Ansible se conecta a la máquina
+ANSIBLE_PROJECT_DIR: "/home/{{ NODE_EXECUTOR_USER }}/ansible-setup"
+NODE_EXECUTOR_DIR: "/home/{{ NODE_EXECUTOR_USER }}/ansible-setup/node_executor"
+NODE_EXECUTOR_HOST: 0.0.0.0
+NODE_EXECUTOR_PORT: 8001
+NODE_EXECUTOR_ROLE: "control_plane"

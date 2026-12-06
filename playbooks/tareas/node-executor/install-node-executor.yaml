@@ -1,0 +1,17 @@
+- name: Instalar dependencias para el Node Executor
+  ansible.builtin.package:
+    name:
+      - python3-venv
+      - python3-pip
+    state: present
+    update_cache: true
+
+- name: Crear entorno virtual del Node Executor
+  ansible.builtin.command:
+    cmd: python3 -m venv {{ NODE_EXECUTOR_DIR }}/.venv
+    creates: "{{ NODE_EXECUTOR_DIR }}/.venv/bin/python"
+
+- name: Instalar dependencias python del Node Executor
+  ansible.builtin.pip:
+    requirements: "{{ NODE_EXECUTOR_DIR }}/requirements.txt"
+    virtualenv: "{{ NODE_EXECUTOR_DIR }}/.venv"

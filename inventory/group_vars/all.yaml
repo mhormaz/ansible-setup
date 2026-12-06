@@ -13,3 +13,6 @@ KUBECTL_PKG: kubectl
 # CRI por defecto, que es CRIO, el que instalamos en todos los nodos
 # Es necesario especificarlo por si hay varios en el mismo sistema
 CRI_SOCKET: "unix:///var/run/crio/crio.sock"
+
+# Variables para node executor por defecto
+NODE_EXECUTOR_ROLE: "worker"

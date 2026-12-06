@@ -7,6 +7,19 @@
       become: true
       ansible.builtin.import_tasks: ./tareas/nodes-tasks.yaml
 
+    - name: Instalar el Node Executor
+      become: true
+      ansible.builtin.import_tasks: ./tareas/node-executor/install-node-executor.yaml
+
+    - name: Ejecutar el Node Executor
+      become: true
+      ansible.builtin.import_tasks: ./tareas/node-executor/service-node-exec.yaml
+
+    - name: Añadir nodo al inventario
+      vars:
+        NODE_EXECUTOR_ROLE: "control_plane"
+      ansible.builtin.import_tasks: ./tareas/node-executor/register-node.yaml
+
     - name: Comprobar si kube-apiserver está ejecutándose
       ansible.builtin.command:
         argv:
