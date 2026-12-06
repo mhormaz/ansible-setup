@@ -2,6 +2,10 @@
 # y todas las ejecuciones de comandos (-x) y errores (-o) se muestran por consola
 set -euo pipefail
 
+# Variable con la ruta para descargar un tar del repositorio
+REPO_URL="https://codeload.github.com/mhormaz/ansible-setup/tar.gz/refs/heads/main"
+# Variable de la ruta del repo descargado
+TARGET_DIR=""
 
 # Creamos logs
 LOG_DIR="/var/log/installk8sNodeAnsible"
@@ -14,10 +18,10 @@ LOG_FILE_FULL=${LOG_DIR}/${LOG_FILE}
 # Función para instalar Ansible en Debian
 ansible_debian() {
     echo "================================================="
-    echo "ACTUALIZAMOS INDICES Y DESCARGAMOS GPG, WGET, SSH Y CA-CERTIFICATES"
+    echo "ACTUALIZAMOS INDICES Y DESCARGAMOS GPG, WGET, SSH, CA-CERTIFICATES Y TAR"
     echo "================================================="
     # Actualizamos los índices de los repositorios para bajarnos las últimas versiones de los paquetes
-    apt-get update && apt-get -y install ca-certificates gpg ssh wget
+    apt-get update && apt-get -y install ca-certificates gpg ssh wget tar
 
     echo "================================================="
     echo "INSTALAMOS REPO DE ANSIBLE"
@@ -44,9 +48,54 @@ EOF
     apt-get update && apt-get install -y ansible
 }
 
+repo_download() {
+    local TARGET_USER
+    local TARGET_HOME
+
+    echo "================================================="
+    echo "DESCARGA DEL REPOSITORIO ANSIBLE"
+    echo "================================================="
+
+    # Usuario que ejecuta el script
+    TARGET_USER="$(id -un)"
+
+    # Directorio Home del usuario ("cut -d: -f6" pilla el sexto elemento separado por ":")
+    TARGET_HOME=$(getent passwd "$TARGET_USER" | cut -d: -f6)
+    TARGET_DIR="${TARGET_HOME}/ansible-setup"
+
+
+    # Directorio objetivo (home del usuario)
+    mkdir -p "$TARGET_DIR"
+
+    # Descarga y extracción del repositorio
+    curl -fsSL "$REPO_URL" | tar -xz -C "$TARGET_DIR" --strip-components=1
+
+    # Asignación de permisos de los archivos al usuario
+    chown -R "$TARGET_USER:$(id -gn "$TARGET_USER")" "$TARGET_DIR"
+
+    echo "[OK] Repositorio descargado correctamente en ${TARGET_DIR}."
+}
+
+prepare_control_plane() {
+
+    echo "================================================="
+    echo "PREPARACIÓN DEL NODO COMO CONTROL PLANE"
+    echo "================================================="
+
+    echo "Debe introducir la contraseña de administrador (sudo)"
+
+    # Se usa una copia de estructura del inventario usando datos locales para ejecutar el playbook
+    ansible-playbook -i "${TARGET_DIR}/inventario-local.yaml" "${TARGET_DIR}/playbooks/kubernetes-control-plane.yaml" -K -e "@all-variables.yaml"
+}
+
 func_install() {
 
     ansible_debian
+    
+    repo_download
+
+    prepare_control_plane
+
     echo "================================================="
     echo "SE HA COMPLETADO LA INSTALACIÓN CORRECTAMENTE"
     echo "Se puede utilizar aprovisionar este nodo para servir en el cluster"

@@ -31,8 +31,6 @@ register_worker() {
     local SSH_USER=$(whoami)
     local SSH_PORT=22
 
-
-
     echo "================================================="
     echo "REGISTRAMOS EL NODO: ${HOSTNAME}"
     echo "================================================="
@@ -47,11 +45,7 @@ register_worker() {
             \"ip_address\": \"${IP_ADDRESS}\",
             \"ssh_user\": \"${SSH_USER}\",
             \"ssh_port\": \"${SSH_PORT}\"
-        }") || {
-            echo "[ERROR] No se pudo registrar el nodo:"
-            echo "$RESPONSE"
-            return 1
-        }
+        }")
 
     echo "[OK] Se ha registrado el nodo correctamente:"
     # Formateamos la respuesta con python aprovechando que lo necesitamos
@@ -68,11 +62,7 @@ register_worker() {
         --header "Content-Type: application/json" \
         --data "{
             \"node_name\": \"${HOSTNAME}\"
-        }") || {
-            echo "[ERROR] No se pudo ejecutar el aprovisionamiento:"
-            echo "$RESPONSE"
-            return 1
-        }
+        }")
 
     echo "[OK] Se ha aprovisionado correctamente el nodo:"
     echo "$RESPONSE" | python3 -m json.tool
