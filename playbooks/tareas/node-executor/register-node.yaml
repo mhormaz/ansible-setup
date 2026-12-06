@@ -1,4 +1,4 @@
-- name: Registrar nuevo control-plane
+- name: Registrar nuevo nodo
   ansible.builtin.uri:
     url: "{{ NODE_EXECUTOR_API }}/nodes"
     method: POST
@@ -8,5 +8,5 @@
       role: "{{ NODE_EXECUTOR_ROLE }}"
       ip_address: "{{ ansible_default_ipv4.address }}"
       ssh_user: "{{ NODE_EXECUTOR_USER }}"
-      ssh_port: 22
+      ssh_port: "{{ NODE_EXECUTOR_SSH_PORT }}"
     status_code: 201

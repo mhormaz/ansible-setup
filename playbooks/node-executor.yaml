@@ -3,11 +3,6 @@
   gather_facts: true
 
   tasks:
-
-  - name: Show facts
-    ansible.builtin.debug:
-      var: ansible_facts
-
   - name: Instalar el Node Executor
     become: true
     ansible.builtin.import_tasks: ./tareas/node-executor/install-node-executor.yaml

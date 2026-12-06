@@ -2,6 +2,12 @@
 # y todas las ejecuciones de comandos (-x) y errores (-o) se muestran por consola
 set -euo pipefail
 
+# Del primer argumento, se elimina la última barra "/", si existe
+API_URL="${1%/}"
+if [[ -z "$API_URL" ]]; then
+    echo "Es necesaria la declaración de una URL hacia la API del Node Executor"
+    exit 1
+fi
 
 # Creamos logs
 LOG_DIR="/var/log/installBasick8sNode"
@@ -12,10 +18,64 @@ LOG_FILE="basick8sNode_$TIMESTAMP.log"
 LOG_FILE_FULL=${LOG_DIR}/${LOG_FILE}
 
 packages_debian() {
-    echo "================================================="
+    echo "================================================"
     echo "ACTUALIZAMOS INDICES Y DESCARGAMOS SSH Y PYTHON3"
-    echo "================================================="
+    echo "================================================"
     apt-get update && apt-get -y install ssh python3 python3-debian
+}
+
+register_worker() {
+    local HOSTNAME=$(hostname -s)
+    # Recuperamos la primera columna ya que el resto son vacías
+    local IP_ADDRESS=$(hostname -I | awk '{print $1}')
+    local SSH_USER=$(whoami)
+    local SSH_PORT=22
+
+
+
+    echo "================================================="
+    echo "REGISTRAMOS EL NODO: ${HOSTNAME}"
+    echo "================================================="
+
+    # Regristro del nodo
+    RESPONSE=$(curl --silent --show-error --fail-with-body \
+        --request POST "${API_URL}/nodes" \
+        --header "Content-Type: application/json" \
+        --data "{
+            \"name\": \"${HOSTNAME}\",
+            \"role\": \"worker\",
+            \"ip_address\": \"${IP_ADDRESS}\",
+            \"ssh_user\": \"${SSH_USER}\",
+            \"ssh_port\": \"${SSH_PORT}\"
+        }") || {
+            echo "[ERROR] No se pudo registrar el nodo:"
+            echo "$RESPONSE"
+            return 1
+        }
+
+    echo "[OK] Se ha registrado el nodo correctamente:"
+    # Formateamos la respuesta con python aprovechando que lo necesitamos
+    echo "$RESPONSE" | python3 -m json.tool
+
+
+    echo "=========================="
+    echo "APROVISIONAMIENTO DEL NODO"
+    echo "=========================="
+
+    # Aprovisionamiento del nodo
+    RESPONSE=$(curl --silent --show-error --fail-with-body \
+        --request POST "${API_URL}/operations/configure_worker" \
+        --header "Content-Type: application/json" \
+        --data "{
+            \"node_name\": \"${HOSTNAME}\"
+        }") || {
+            echo "[ERROR] No se pudo ejecutar el aprovisionamiento:"
+            echo "$RESPONSE"
+            return 1
+        }
+
+    echo "[OK] Se ha aprovisionado correctamente el nodo:"
+    echo "$RESPONSE" | python3 -m json.tool
 }
 
 func_install() {

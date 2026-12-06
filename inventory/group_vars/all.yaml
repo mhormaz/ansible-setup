@@ -14,5 +14,8 @@ KUBECTL_PKG: kubectl
 # Es necesario especificarlo por si hay varios en el mismo sistema
 CRI_SOCKET: "unix:///var/run/crio/crio.sock"
 
-# Variables para node executor por defecto
+# Datos para la petición de añadir nodos por defecto
+NODE_EXECUTER_HOSTNAME: "{{ ansible_facts.hostname }}"
+NODE_EXECUTOR_USER: "{{ ansible_facts.user_id }}"
+NODE_EXECUTOR_SSH_PORT: "22"
 NODE_EXECUTOR_ROLE: "worker"
