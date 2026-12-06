@@ -1,0 +1,24 @@
+# Esta tarea saca el comando con el token, solo en un control plane
+# de manera que sea quien sea el ejecutor de este playbook, este comando
+# lo ejecuta el primer control plane, y ninguna máquina más.
+- name: Generación del comando kubeadm join
+  ansible.builtin.command:
+    cmd: kubeadm token create --print-join-command
+  delegate_to: "{{ groups['control_planes'][0] }}" # Siempre lo ejecuta el primero de los control plane (solo tenemos 1)
+  run_once: true
+  become: true
+  register: kubeadm_join_command
+  no_log: true
+
+- name: Incorporación del nodo al clúster de Kubernetes
+  ansible.builtin.command:
+    cmd: "{{ kubeadm_join_command.stdout }} --cri-socket={{ CRI_SOCKET }}"
+    creates: /etc/kubernetes/kubelet.conf
+  become: true
+  register: kubeadm_join_result
+  no_log: true
+
+- name: Mostrar resultado de kubeadm join
+  ansible.builtin.debug:
+    var: kubeadm_join_result.stdout_lines
+  when: kubeadm_join_result is changed

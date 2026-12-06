@@ -33,6 +33,7 @@ GROUP_VARS_DIR = INVENTORY_DIR / "group_vars"
 # Groupos y roles
 WORKER_GROUP = "workers"
 CONTROL_PLANE_GROUP = "control_planes"
+K8SNODES_GROUP = "k8sNodes"
 # Grupos del inventario y su rol. El rol representa el nombre del tipo de nodo que es. Es el singular del nombre del grupo (plural).
 NODE_GROUPS = {
     WORKER_GROUP: "worker",

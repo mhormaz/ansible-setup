@@ -1,0 +1,19 @@
+- name: Unir un nodo al cluster
+  hosts: k8sNodes
+  gather_facts: true
+
+  tasks:
+    - name: Incorporación del nodo al cluster
+      become: true
+      ansible.builtin.import_tasks: ./tareas/cluster-ops/join-cluster.yaml
+
+    - name: Asignar rol al nodo
+      ansible.builtin.command:
+        cmd: >-
+          kubectl label node {{ NODE_EXECUTER_HOSTNAME }}
+          node-role.kubernetes.io/{{ node_role }}=""
+          --overwrite
+      delegate_to: "{{ groups['control_planes'][0] }}"
+      become: true
+      environment:
+        KUBECONFIG: /etc/kubernetes/admin.conf

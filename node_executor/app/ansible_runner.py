@@ -1,6 +1,6 @@
 import subprocess
 from pathlib import Path
-from node_executor.app.inventory_manager import WORKER_GROUP, CONTROL_PLANE_GROUP, get_nodes_by_group, add_node
+from node_executor.app.inventory_manager import WORKER_GROUP, CONTROL_PLANE_GROUP, K8SNODES_GROUP, get_nodes_by_group, get_node
 
 
 ################
@@ -20,6 +20,10 @@ ALLOWED_OPERATIONS = {
     "configure_control_plane": {
         "playbook": "playbooks/kubernetes-control-plane.yaml",
         "group": CONTROL_PLANE_GROUP
+    },
+    "join_cluster": {
+        "playbook": "playbooks/kubernetes-join.yaml",
+        "group": WORKER_GROUP
     }
 }
 
@@ -114,5 +118,12 @@ def run_playbook(operation: str, limit:str | None = None) -> dict:
         }
 
 
-def prueba():
-    add_node("name", "role: str", "ip_address: str", "ssh_user: str", 3)
+def join_node(node_name: str):
+    """
+    Este método se encarga de incorporar un nodo al cluster.
+    """
+    # Por ahora solo permite nodos worker. 
+    # En tal caso habría que añadir más lógica
+
+    # Ejecutar la operación de incorporación
+    return run_playbook("join_cluster", limit=node_name)

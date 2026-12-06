@@ -1,7 +1,7 @@
 from fastapi import FastAPI, HTTPException
 # Validador para clases
 from pydantic import BaseModel, Field
-from node_executor.app.ansible_runner import run_playbook
+from node_executor.app.ansible_runner import run_playbook, join_node
 from node_executor.app.inventory_manager import get_nodes, add_node, update_node, remove_node
 
 
@@ -102,3 +102,11 @@ async def delete_node(name: str):
 
     except Exception as error:
         raise HTTPException(status_code=404, detail=str(error))
+    
+
+@app.post("/nodes/{node_name}/joincluster")
+def join_cluster(node_name: str):
+    result = join_node(node_name)
+    if not result["success"]:
+        raise HTTPException(status_code=500, detail=result)
+    return result
