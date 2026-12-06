@@ -3,12 +3,19 @@
   gather_facts: true
 
   tasks:
+
+  - name: Show facts
+    ansible.builtin.debug:
+      var: ansible_facts
+
   - name: Instalar el Node Executor
     become: true
     ansible.builtin.import_tasks: ./tareas/node-executor/install-node-executor.yaml
+
   - name: Ejecutar el Node Executor
     become: true
     ansible.builtin.import_tasks: ./tareas/node-executor/service-node-exec.yaml
+
   - name: Añadir nodo al inventario
     vars:
       NODE_EXECUTOR_ROLE: "control_plane"
