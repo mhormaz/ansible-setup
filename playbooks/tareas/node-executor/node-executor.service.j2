@@ -7,7 +7,7 @@ Wants=network-online.target
 Type=simple
 User={{ NODE_EXECUTOR_USER }}
 Group={{ NODE_EXECUTOR_USER }}
-WorkingDirectory={{ NODE_EXECUTOR_DIR }}
+WorkingDirectory={{ ANSIBLE_PROJECT_DIR }}
 Environment="PYTHONUNBUFFERED=1"
 Environment="PATH=/usr/local/bin:/usr/bin:/bin"
 ExecStart={{ NODE_EXECUTOR_DIR }}/.venv/bin/uvicorn node_executor.app.main:app --host {{ NODE_EXECUTOR_HOST }} --port {{ NODE_EXECUTOR_PORT }}
