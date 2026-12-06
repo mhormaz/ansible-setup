@@ -12,11 +12,19 @@
     become: true
     ansible.builtin.import_tasks: ./tareas/node-executor/install-node-executor.yaml
 
-  - name: Ejecutar el Node Executor
+  - name: Ejecutar el servicio de Node Executor
     become: true
     ansible.builtin.import_tasks: ./tareas/node-executor/service-node-exec.yaml
 
+  - name: Esperar la ejecución del servicio
+    ansible.builtin.uri:
+      url: "{{ NODE_EXECUTOR_API }}/health"
+      method: GET
+      status_code: 200
+    register: node_executor_health
+    until: node_executor_health.status == 200
+    retries: 30
+    delay: 5
+
   - name: Añadir nodo al inventario
-    vars:
-      NODE_EXECUTOR_ROLE: "control_plane"
     ansible.builtin.import_tasks: ./tareas/node-executor/register-node.yaml
