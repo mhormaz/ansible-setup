@@ -1,5 +1,4 @@
 ansible_connection: ssh
-ansible_become: true
 ansible_become_method: sudo
 
 # Versiones globales de kubernetes y de CRI-O

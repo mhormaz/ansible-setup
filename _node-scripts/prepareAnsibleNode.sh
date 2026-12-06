@@ -6,6 +6,7 @@ set -euo pipefail
 REPO_URL="https://codeload.github.com/mhormaz/ansible-setup/tar.gz/refs/heads/main"
 # Variable de la ruta del repo descargado
 TARGET_DIR=""
+TARGET_USER=""
 
 # Creamos logs
 LOG_DIR="/var/log/installk8sNodeAnsible"
@@ -49,7 +50,6 @@ EOF
 }
 
 repo_download() {
-    local TARGET_USER
     local TARGET_HOME
 
     echo "================================================="
@@ -57,11 +57,7 @@ repo_download() {
     echo "================================================="
 
     # Usuario que ejecuta el script
-    if [[ -n "${SUDO_USER:-}" && "$SUDO_USER" != "root" ]]; then
-        TARGET_USER="$SUDO_USER"
-    else
-        TARGET_USER="$(id -un)"
-    fi
+    TARGET_USER="$(logname)"
 
     # Directorio Home del usuario ("cut -d: -f6" pilla el sexto elemento separado por ":")
     TARGET_HOME=$(getent passwd "$TARGET_USER" | cut -d: -f6)
@@ -86,11 +82,11 @@ prepare_control_plane() {
     echo "PREPARACIÓN DEL NODO COMO CONTROL PLANE"
     echo "================================================="
 
-    echo "Debe introducir la contraseña de administrador (sudo)"
+    echo "Debe introducir la contraseña de administrador (sudo) de ${TARGET_USER}"
 
     cd ${TARGET_DIR}
     # Se usa una copia de estructura del inventario usando datos locales para ejecutar el playbook
-    ansible-playbook -i "inventario-local.yaml" "playbooks/kubernetes-control-plane.yaml" -K -e "@all-variables.yaml"
+    sudo -u ${TARGET_USER} bash -c "cd ${TARGET_DIR} && ansible-playbook -i inventario-local.yaml playbooks/kubernetes-control-plane.yaml -K -e '@all-variables.yaml'"
 }
 
 func_install() {
