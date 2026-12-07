@@ -29,6 +29,8 @@ INVENTORY_DIR = ANSIBLE_PROJECT_DIR / "inventory"
 INVENTORY_FILE = INVENTORY_DIR / "hosts.yaml"
 HOST_VARS_DIR = INVENTORY_DIR / "host_vars"
 GROUP_VARS_DIR = INVENTORY_DIR / "group_vars"
+# Directorio de contraseñas cifradas
+VAULT_PASSWORD_FILE = (Path.home() / ".config/ansible/vault-password")
 
 # Groupos y roles
 WORKER_GROUP = "workers"
@@ -44,6 +46,8 @@ NODE_GROUPS = {
 ANSIBLE_HOST = "ansible_host"
 ANSIBLE_USER = "ansible_user"
 ANSIBLE_PORT = "ansible_port" 
+ANSIBLE_PASSWORD = "ansible_ssh_pass"
+ANSIBLE_BECOME_PASSWORD = "ansible_become_password"
 
 
 
@@ -209,6 +213,61 @@ def __validate_node_conn(ip_address: str, ssh_user: str, ssh_port: int) -> None:
     if not 1 <= ssh_port <= 65535:
         raise ValueError("El puerto SSH debe estar entre 1 y 65535")
 
+def __write_encrypted_yaml(file_path: Path, data: dict):
+    """
+    Este método se encarga de guardar un yaml cifrado.
+    Su uso principal es para guardar contraseñas con Ansible Vault.
+    """
+    file_path.parent.mkdir(parents=True, exist_ok=True)
+    plaintext_file = None
+    encrypted_file = None
+
+    try:
+        # Archivo temporal con los datos sin cifrar
+        with tempfile.NamedTemporaryFile(
+            mode="w",
+            suffix=".yaml",
+            dir=file_path.parent,
+            delete=False
+        ) as temp:
+            plaintext_file = Path(temp.name)
+            yaml.safe_dump(data, temp, sort_keys=False)
+
+        # Directorio temporal para el archivo cifrado
+        with tempfile.NamedTemporaryFile(
+            dir=file_path.parent,
+            delete=False
+        ) as temp:
+            encrypted_file = Path(temp.name)
+
+        # Cifrado mediante Ansible Vault
+        subprocess.run(
+            [
+                "ansible-vault",
+                "encrypt",
+                "--vault-password-file",
+                str(VAULT_PASSWORD_FILE),
+                "--output",
+                str(encrypted_file),
+                str(plaintext_file)
+            ],
+            check=True,
+            capture_output=True,
+            text=True
+        )
+
+        os.chmod(encrypted_file, 0o600)
+
+        # Sustituir el archivo de destino
+        os.replace(encrypted_file, file_path)
+
+    finally:
+        # Eliminar temporales incluso si falla el cifrado
+        for temp_file in (plaintext_file, encrypted_file):
+            if temp_file and temp_file.exists():
+                temp_file.unlink()
+
+
 
 ### Funciones pensadas para ser expuestas ###
 
@@ -256,7 +315,7 @@ def get_node(name: str) -> dict | None:
     return None
 
 
-def add_node(name: str, role: str, ip_address: str, ssh_user: str, ssh_port: int = 22) -> dict:
+def add_node(name: str, role: str, ip_address: str, ssh_user: str, ssh_password: str, become_password: str, ssh_port: int = 22) -> dict:
     """
     Este método se encarga de registrar un nodo en el inventario de Ansible, validando los datos introducidos.
     """
@@ -299,11 +358,13 @@ def add_node(name: str, role: str, ip_address: str, ssh_user: str, ssh_port: int
     host_vars = {
         ANSIBLE_HOST: ip_address,
         ANSIBLE_USER: ssh_user,
-        ANSIBLE_PORT: ssh_port
+        ANSIBLE_PORT: ssh_port,
+        ANSIBLE_PASSWORD: ssh_password,
+        ANSIBLE_BECOME_PASSWORD: become_password
     }
 
-    # Escritura host_vars
-    __write_yaml(host_vars_file, host_vars)
+    # Escritura host_vars encriptada
+    __write_encrypted_yaml(host_vars_file, host_vars)
 
     try:
         # Actualización del inventario

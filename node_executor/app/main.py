@@ -1,6 +1,6 @@
 from fastapi import FastAPI, HTTPException
 # Validador para clases
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, SecretStr
 from node_executor.app.ansible_runner import run_playbook, join_node
 from node_executor.app.inventory_manager import get_nodes, add_node, update_node, remove_node
 
@@ -23,6 +23,9 @@ class NodeCreate(BaseModel):
     ip_address: str
     ssh_user: str
     ssh_port: int = Field(default=22, ge=1, le=65535)
+
+    ssh_password: SecretStr
+    become_password: SecretStr
 
 # Clase para validar la actualización de un nodo
 class NodeUpdate(BaseModel):
