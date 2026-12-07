@@ -136,8 +136,8 @@ def __get_group_hosts(inventory: dict, group_name: str) -> list[str]:
 
     try:
         groups = inventory["all"]["children"]["k8sNodes"]["children"]
-        hosts = groups[group_name]["hosts"]
-
+        # Si la lista de hosts esta vacía, devuelve un None. Así evitamos el error al ejecutar hosts.keys()
+        hosts = groups[group_name]["hosts"] or {}
         return list(hosts.keys())
 
     except KeyError:
