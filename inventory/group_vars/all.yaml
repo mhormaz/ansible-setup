@@ -3,6 +3,7 @@ ansible_become_method: sudo
 
 # Versiones globales de kubernetes y de CRI-O
 KUBERNETES_VERSION: "v1.37"
+CRI_TOOLS_VERSION: "1.37.0"
 CRIO_VERSION: "v1.37"
 CRIO_O_PKG: cri-o
 KUBELET_PKG: kubelet

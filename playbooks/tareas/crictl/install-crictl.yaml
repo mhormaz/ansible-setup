@@ -1,0 +1,38 @@
+# Una serie de herramientas para hacer debugg del CRI
+- name: Descargar el comprimido de crictl
+  ansible.builtin.get_url:
+    url: "https://github.com/kubernetes-sigs/cri-tools/releases/download/{{ CRI_TOOLS_VERSION }}/crictl-{{ CRI_TOOLS_VERSION }}-linux-amd64.tar.gz"
+    dest: /tmp/crictl.tar.gz
+    mode: '0644'
+
+- name: Extraer los archivos comprimidos crictl
+  ansible.builtin.unarchive:
+    src: /tmp/crictl.tar.gz
+    dest: /usr/local/bin/
+    remote_src: true
+    include:
+      - crictl
+
+- name: Configuración de permisos de crictl
+  ansible.builtin.file:
+    path: /usr/local/bin/crictl
+    owner: root
+    group: root
+    mode: '0755'
+
+- name: Eliminar el comprimido descargado
+  ansible.builtin.file:
+    path: /tmp/crictl.tar.gz
+    state: absent
+
+- name: Configuración crictl para utilizar el CRI instalado
+  ansible.builtin.copy:
+    dest: /etc/crictl.yaml
+    owner: root
+    group: root
+    mode: '0644'
+    content: |
+      runtime-endpoint: {{ CRI_SOCKET }}
+      image-endpoint: {{ CRI_SOCKET }}
+      timeout: 10
+      debug: false

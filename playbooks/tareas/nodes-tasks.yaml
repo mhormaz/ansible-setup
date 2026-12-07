@@ -2,6 +2,9 @@
   ansible.builtin.import_tasks: ./dependencias/dependencias-debian.yaml
   when: ansible_os_family == "Debian"
 
+- name: Instalar crictl
+  ansible.builtin.import_tasks: ./crictl/nodes-tasks.yaml
+
 - name: Añade el módulo del kernel br_netfilter
   community.general.modprobe:
     name: br_netfilter
