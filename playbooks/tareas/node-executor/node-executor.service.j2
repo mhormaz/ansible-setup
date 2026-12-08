@@ -11,7 +11,7 @@ WorkingDirectory={{ ANSIBLE_PROJECT_DIR }}
 Environment="PYTHONUNBUFFERED=1"
 Environment="PATH=/usr/local/bin:/usr/bin:/bin"
 Environment="ANSIBLE_VAULT_PASSWORD_FILE={{ ansible_facts.user_dir }}/.config/ansible/vault-password"
-ExecStart={{ NODE_EXECUTOR_DIR }}.venv/bin/python -m uvicorn node_executor.app.main:app --host {{ NODE_EXECUTOR_HOST }} --port {{ NODE_EXECUTOR_PORT }}
+ExecStart={{ NODE_EXECUTOR_DIR }}/.venv/bin/python -m uvicorn node_executor.app.main:app --host {{ NODE_EXECUTOR_HOST }} --port {{ NODE_EXECUTOR_PORT }}
 Restart=on-failure
 RestartSec=5
 
