@@ -75,8 +75,16 @@ async def create_node(node: NodeCreate):
             ip_address=node.ip_address,
             ssh_user=node.ssh_user,
             ssh_port=node.ssh_port,
-            ssh_password=node.ssh_password.get_secret_value(),
-            become_password=node.become_password.get_secret_value()
+            ssh_password=(
+                node.ssh_password.get_secret_value()
+                if node.ssh_password is not None
+                else None
+            ),
+            become_password=(
+                node.become_password.get_secret_value()
+                if node.become_password is not None
+                else None
+            )
         )
 
     except Exception as error:
