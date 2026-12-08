@@ -29,17 +29,19 @@ register_worker() {
     local HOSTNAME=$(hostname -s)
     # Recuperamos la primera columna ya que el resto son vacías
     local IP_ADDRESS=$(hostname -I | awk '{print $1}')
-    local SSH_USER=$(whoami)
+    local SSH_USER=$(logname)
     local SSH_PORT=22
 
     echo "================================================="
     echo "REGISTRAMOS EL NODO: ${HOSTNAME}"
     echo "================================================="
 
-    read -r -s -p "Contraseña SSH para el nodo (usuario que se quiere utilizar): " SSH_PASSWORD
+    # Leemos directamente del terminal, para que se frene la ejecución,
+    # ya que el script vendrá de una pipeline
+    read -r -s -p "Contraseña SSH para el nodo (usuario que se quiere utilizar): " SSH_PASSWORD </dev/tty
     echo
 
-    read -r -s -p "Contraseña sudo del nodo (del mismo usuario anterior): " BECOME_PASSWORD
+    read -r -s -p "Contraseña sudo del nodo (del mismo usuario anterior): " BECOME_PASSWORD </dev/tty
     echo
 
     # Creamos el cuerpo de la petición con json, para no tener que escapar
@@ -49,7 +51,7 @@ register_worker() {
     --arg role "worker" \
     --arg ip_address "$IP_ADDRESS" \
     --arg ssh_user "$SSH_USER" \
-    --arg ssh_port "$SSH_PORT" \
+    --argjson ssh_port "$SSH_PORT" \
     --arg ssh_password "$SSH_PASSWORD" \
     --arg become_password "$BECOME_PASSWORD" \
     '{
@@ -60,9 +62,8 @@ register_worker() {
         ssh_port: $ssh_port,
         ssh_password: (if $ssh_password == "" then null else $ssh_password end),
         become_password: (if $become_password == "" then null else $become_password end)
-    }'
-)
-
+    }')
+      
     # Regristro del nodo
     RESPONSE=$(curl --silent --show-error --fail-with-body \
         -X POST "${API_URL}/nodes" \

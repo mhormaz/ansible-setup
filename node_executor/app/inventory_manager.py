@@ -224,7 +224,9 @@ def __encrypt_variable(value: str) -> str:
             "ansible-vault",
             "encrypt_string",
             "--vault-password-file",
-            str(VAULT_PASSWORD_FILE)
+            str(VAULT_PASSWORD_FILE),
+            "--encrypt-vault-id",
+            "default"
         ],
         input=value,
         capture_output=True,
