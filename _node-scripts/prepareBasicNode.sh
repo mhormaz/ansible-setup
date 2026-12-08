@@ -21,7 +21,8 @@ packages_debian() {
     echo "================================================"
     echo "ACTUALIZAMOS INDICES Y DESCARGAMOS SSH Y PYTHON3"
     echo "================================================"
-    apt-get update && apt-get -y install ssh python3 python3-debian
+    # jq es una librería utilitaria para crear el cuerpo de las peticiones
+    apt-get update && apt-get -y install ssh python3 python3-debian jq
 }
 
 register_worker() {
@@ -77,13 +78,13 @@ register_worker() {
     echo "APROVISIONAMIENTO DEL NODO"
     echo "=========================="
 
+    PAYLOAD=$(jq -n --arg name "$HOSTNAME" '{ name: $name }')
+
     # Aprovisionamiento del nodo
     RESPONSE=$(curl --silent --show-error --fail-with-body \
         -X POST "${API_URL}/operations/configure_worker" \
         -H "Content-Type: application/json" \
-        -d "{
-            \"node_name\": \"${HOSTNAME}\"
-        }")
+        -d "$PAYLOAD")
 
     echo "[OK] Se ha aprovisionado correctamente el nodo:"
     echo "$RESPONSE" | python3 -m json.tool
