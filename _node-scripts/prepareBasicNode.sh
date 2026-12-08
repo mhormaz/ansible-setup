@@ -35,17 +35,38 @@ register_worker() {
     echo "REGISTRAMOS EL NODO: ${HOSTNAME}"
     echo "================================================="
 
+    read -r -s -p "Contraseña SSH para el nodo (usuario que se quiere utilizar): " SSH_PASSWORD
+    echo
+
+    read -r -s -p "Contraseña sudo del nodo (del mismo usuario anterior): " BECOME_PASSWORD
+    echo
+
+    # Creamos el cuerpo de la petición con json, para no tener que escapar
+    # los caracteres especiales de las contraseñas
+    PAYLOAD=$(jq -n \
+    --arg name "$NODE_NAME" \
+    --arg role "worker" \
+    --arg ip_address "$IP_ADDRESS" \
+    --arg ssh_user "$SSH_USER" \
+    --arg ssh_port "$SSH_PORT" \
+    --arg ssh_password "$SSH_PASSWORD" \
+    --arg become_password "$BECOME_PASSWORD" \
+    '{
+        name: $name,
+        role: $role,
+        ip_address: $ip_address,
+        ssh_user: $ssh_user,
+        ssh_port: $ssh_port,
+        ssh_password: (if $ssh_password == "" then null else $ssh_password end),
+        become_password: (if $become_password == "" then null else $become_password end)
+    }'
+)
+
     # Regristro del nodo
     RESPONSE=$(curl --silent --show-error --fail-with-body \
-        --request POST "${API_URL}/nodes" \
-        --header "Content-Type: application/json" \
-        --data "{
-            \"name\": \"${HOSTNAME}\",
-            \"role\": \"worker\",
-            \"ip_address\": \"${IP_ADDRESS}\",
-            \"ssh_user\": \"${SSH_USER}\",
-            \"ssh_port\": \"${SSH_PORT}\"
-        }")
+        -X POST "${API_URL}/nodes" \
+        -H "Content-Type: application/json" \
+        -d "$PAYLOAD")
 
     echo "[OK] Se ha registrado el nodo correctamente:"
     # Formateamos la respuesta con python aprovechando que lo necesitamos
@@ -58,9 +79,9 @@ register_worker() {
 
     # Aprovisionamiento del nodo
     RESPONSE=$(curl --silent --show-error --fail-with-body \
-        --request POST "${API_URL}/operations/configure_worker" \
-        --header "Content-Type: application/json" \
-        --data "{
+        -X POST "${API_URL}/operations/configure_worker" \
+        -H "Content-Type: application/json" \
+        -d "{
             \"node_name\": \"${HOSTNAME}\"
         }")
 
@@ -83,6 +104,9 @@ register_worker() {
 func_install() {
 
     packages_debian
+
+    register_worker
+
     echo "================================================="
     echo "SE HA COMPLETADO LA INSTALACIÓN CORRECTAMENTE"
     echo "Este nodo está listo para ser aprovisionado en el cluster"

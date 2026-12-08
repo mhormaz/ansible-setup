@@ -96,6 +96,9 @@ prepare_control_plane() {
     fi
 
     echo "[OK] Playbook ejecutado correctamente."
+
+    # Pequeño break para evitar que los mensajes salgan mal
+    RESULT=$?
 }
 
 func_install() {
@@ -108,7 +111,7 @@ func_install() {
 
     echo "================================================="
     echo "SE HA COMPLETADO LA INSTALACIÓN CORRECTAMENTE"
-    echo "Se puede utilizar aprovisionar este nodo para servir en el cluster"
+    echo "Este nodo es un control plane, ya se pueden añadir los nodos worker"
     echo "================================================="
 }
 
