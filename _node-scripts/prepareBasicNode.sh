@@ -79,13 +79,10 @@ register_worker() {
     echo "APROVISIONAMIENTO DEL NODO"
     echo "=========================="
 
-    PAYLOAD=$(jq -n --arg name "$HOSTNAME" '{ name: $name }')
-
     # Aprovisionamiento del nodo
     RESPONSE=$(curl --silent --show-error --fail-with-body \
-        -X POST "${API_URL}/operations/configure_worker" \
-        -H "Content-Type: application/json" \
-        -d "$PAYLOAD")
+        -X POST "${API_URL}/operations/configure_worker?limit=$HOSTNAME" \
+        -H "Content-Type: application/json")
 
     echo "[OK] Se ha aprovisionado correctamente el nodo:"
     echo "$RESPONSE" | python3 -m json.tool
@@ -97,7 +94,7 @@ register_worker() {
 
     # Aprovisionamiento del nodo
     RESPONSE=$(curl --silent --show-error --fail-with-body \
-        --request POST "${API_URL}/nodes/${HOSTNAME}/joincluster")
+        -X POST "${API_URL}/nodes/${HOSTNAME}/joincluster")
 
     echo "[OK] Se ha unido correctamente el nodo al cluster:"
     echo "$RESPONSE" | python3 -m json.tool
