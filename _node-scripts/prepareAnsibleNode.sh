@@ -115,17 +115,18 @@ func_install() {
 
     prepare_control_plane
 
-    echo "================================================="
+    echo "=============================================================================="
     echo "SE HA COMPLETADO LA INSTALACIÓN CORRECTAMENTE"
     echo "Este nodo es un control plane, ya se pueden añadir los nodos worker"
     echo "Para añadir un nodo Worker, deberá ejecutar el siguiente script en" 
     echo "la máquina seleccionada:"
     echo "curl -s \"https://raw.githubusercontent.com/mhormaz/ansible-setup/refs/heads/main/_node-scripts/prepareBasicNode.sh\" | sudo bash -s \"http://$NODE_EXECUTOR_API_DEFAULT\""
-    echo "================================================="
+    echo "=============================================================================="
+
+    echo "=============================================================================="
+    echo "SE HA CREADO UN REGISTRO DE LOGS EN: $LOG_FILE_FULL"
+    echo "=============================================================================="
 }
 
 func_install > >(tee -a $LOG_FILE_FULL) 2>&1
 
-echo "=============================================================================="
-echo "SE HA CREADO UN REGISTRO DE LOGS EN: $LOG_FILE_FULL"
-echo "=============================================================================="
