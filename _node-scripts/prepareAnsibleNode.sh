@@ -8,11 +8,11 @@ REPO_URL="https://codeload.github.com/mhormaz/ansible-setup/tar.gz/refs/heads/ma
 TARGET_DIR=""
 TARGET_USER=""
 
+# URL de la API de node-executor.
+# Es la IP de esta máquina y el puerto 8001
 IP_ADDRESS=$(hostname -I | awk '{print $1}')
 NODE_EXECUTOR_PORT=:8001
 NODE_EXECUTOR_API_DEFAULT=${IP_ADDRESS}${NODE_EXECUTOR_PORT}
-
-echo $NODE_EXECUTOR_API_DEFAULT
 
 # Creamos logs
 LOG_DIR="/var/log/installk8sNodeAnsible"
