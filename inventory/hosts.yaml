@@ -3,7 +3,7 @@ all:
     k8sNodes:
       children:
         workers:
-          hosts:
+          hosts: {}
 
         control_planes:
-          hosts:
+          hosts: {}

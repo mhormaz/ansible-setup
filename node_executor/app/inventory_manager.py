@@ -281,7 +281,7 @@ def get_node(name: str) -> dict | None:
     return None
 
 
-def add_node(name: str, role: str, ip_address: str, ssh_user: str, ssh_password: str, become_password: str, ssh_port: int = 22) -> dict:
+def add_node(name: str, role: str, ip_address: str, ssh_user: str, ssh_port: int = 22, ssh_password: str = None, become_password: str = None) -> dict:
     """
     Este método se encarga de registrar un nodo en el inventario de Ansible, validando los datos introducidos.
     """
