@@ -23,8 +23,9 @@ class NodeCreate(BaseModel):
     ip_address: str
     ssh_user: str
     ssh_port: int = Field(default=22, ge=1, le=65535)
-    ssh_password: SecretStr
-    become_password: SecretStr
+    # Las contraseñas no son obligatorias, esto es principalmente para el caso del control plane
+    ssh_password: SecretStr | None = None
+    become_password: SecretStr | None = None
 
 # Clase para validar la actualización de un nodo
 class NodeUpdate(BaseModel):

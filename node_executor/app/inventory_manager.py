@@ -215,7 +215,10 @@ def __validate_node_conn(ip_address: str, ssh_user: str, ssh_port: int) -> None:
 
 
 def __encrypt_variable(value: str) -> str:
-
+    """
+    Este método se encarga de encriptar valores usando la clave de Ansible Vault.
+    La clave se genera automáticamente al preparar el nodo Control Plane.
+    """
     result = subprocess.run(
         [
             "ansible-vault",
@@ -322,9 +325,12 @@ def add_node(name: str, role: str, ip_address: str, ssh_user: str, ssh_password:
         ANSIBLE_HOST: ip_address,
         ANSIBLE_USER: ssh_user,
         ANSIBLE_PORT: ssh_port,
-        ANSIBLE_PASSWORD: __encrypt_variable(ssh_password),
-        ANSIBLE_BECOME_PASSWORD: __encrypt_variable(become_password)
     }
+
+    if ssh_password:
+            host_vars[ANSIBLE_PASSWORD] = __encrypt_variable(ssh_password)
+    if become_password:
+            host_vars[ANSIBLE_BECOME_PASSWORD] = __encrypt_variable(become_password)
 
     # Escritura host_vars encriptada
     __write_yaml(host_vars_file, host_vars)
