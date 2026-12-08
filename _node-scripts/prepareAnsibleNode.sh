@@ -8,6 +8,12 @@ REPO_URL="https://codeload.github.com/mhormaz/ansible-setup/tar.gz/refs/heads/ma
 TARGET_DIR=""
 TARGET_USER=""
 
+IP_ADDRESS=$(hostname -I | awk '{print $1}')
+NODE_EXECUTOR_PORT=:8001
+NODE_EXECUTOR_API_DEFAULT=${IP_ADDRESS}${NODE_EXECUTOR_PORT}
+
+echo $NODE_EXECUTOR_API_DEFAULT
+
 # Creamos logs
 LOG_DIR="/var/log/installk8sNodeAnsible"
 mkdir -p $LOG_DIR
@@ -112,6 +118,9 @@ func_install() {
     echo "================================================="
     echo "SE HA COMPLETADO LA INSTALACIÓN CORRECTAMENTE"
     echo "Este nodo es un control plane, ya se pueden añadir los nodos worker"
+    echo "Para añadir un nodo Worker, deberá ejecutar el siguiente script en" 
+    echo "la máquina seleccionada:"
+    echo "curl -s \"https://raw.githubusercontent.com/mhormaz/ansible-setup/refs/heads/main/_node-scripts/prepareBasicNode.sh\" | sudo bash -s \"http://$NODE_EXECUTOR_API_DEFAULT\""
     echo "================================================="
 }
 
