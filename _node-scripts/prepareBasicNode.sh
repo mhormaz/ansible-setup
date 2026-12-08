@@ -44,7 +44,7 @@ register_worker() {
     # Creamos el cuerpo de la petición con json, para no tener que escapar
     # los caracteres especiales de las contraseñas
     PAYLOAD=$(jq -n \
-    --arg name "$NODE_NAME" \
+    --arg name "$HOSTNAME" \
     --arg role "worker" \
     --arg ip_address "$IP_ADDRESS" \
     --arg ssh_user "$SSH_USER" \
