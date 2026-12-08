@@ -23,7 +23,6 @@ class NodeCreate(BaseModel):
     ip_address: str
     ssh_user: str
     ssh_port: int = Field(default=22, ge=1, le=65535)
-
     ssh_password: SecretStr
     become_password: SecretStr
 
@@ -74,7 +73,9 @@ async def create_node(node: NodeCreate):
             role=node.role,
             ip_address=node.ip_address,
             ssh_user=node.ssh_user,
-            ssh_port=node.ssh_port
+            ssh_port=node.ssh_port,
+            ssh_password=node.ssh_password.get_secret_value(),
+            become_password=node.become_password.get_secret_value()
         )
 
     except Exception as error:

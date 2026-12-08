@@ -9,6 +9,7 @@
       - ca-certificates
       - curl
       - gpg
+      - openssl
     state: present
 
 - name: Creación del directorio para las claves de los repos

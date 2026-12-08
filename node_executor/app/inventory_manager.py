@@ -116,7 +116,7 @@ def __load_yaml(file_path: Path) -> dict:
 
 def __write_yaml(file_path: Path, data: dict) -> None:
     """
-    Escribe un archivo YAML de forma atómica.
+    Este método se encarga de escribir un archivo YAML. 
     """
 
     file_path.parent.mkdir(parents=True, exist_ok=True)
@@ -135,7 +135,7 @@ def __write_yaml(file_path: Path, data: dict) -> None:
 
 def __get_group_hosts(inventory: dict, group_name: str) -> list[str]:
     """
-    Se encarga de obtener los hosts de un grupo del inventario especificados.
+    Este método se encarga de obtener los hosts de un grupo del inventario especificados.
     """
 
     try:
@@ -150,7 +150,7 @@ def __get_group_hosts(inventory: dict, group_name: str) -> list[str]:
 
 def __get_inventory_group(inventory: dict, group_name: str) -> dict:
     """
-    Se encarga de devolver la estructura de un grupo del inventario.
+    Este método se encarga de devolver la estructura de un grupo del inventario.
     """
 
     try:
@@ -162,7 +162,7 @@ def __get_inventory_group(inventory: dict, group_name: str) -> dict:
 
 def __get_node_data(name: str, role: str) -> dict:
     """
-    Se encarga de obtener los datos de un host concreto. 
+    Este método se encarga de obtener los datos de un host concreto. 
     Se comprueba su archivo YAML en el directorio host_vars.
     """
 
@@ -183,7 +183,7 @@ def __get_node_data(name: str, role: str) -> dict:
 
 def __validate_node_name(name: str) -> None:
     """
-    Se encarga de comprobar que el nombre del nodo sea válido.
+    Este método se encarga de comprobar que el nombre del nodo sea válido.
     """
 
     # Expresión regular para el nombre del nodo, letras, números, con un carácter como mínimo, que no sea ni "-" ni "_".
@@ -194,7 +194,7 @@ def __validate_node_name(name: str) -> None:
 
 def __validate_node_conn(ip_address: str, ssh_user: str, ssh_port: int) -> None:
     """
-    Se encarga de validar los datos comunes de un nodo. Estos datos pertenecen
+    Este método se encarga de validar los datos comunes de un nodo. Estos datos pertenecen
     a la parte de la comunicación del nodo.
     """
     # Validación de dirección IP
@@ -213,60 +213,23 @@ def __validate_node_conn(ip_address: str, ssh_user: str, ssh_port: int) -> None:
     if not 1 <= ssh_port <= 65535:
         raise ValueError("El puerto SSH debe estar entre 1 y 65535")
 
-def __write_encrypted_yaml(file_path: Path, data: dict):
-    """
-    Este método se encarga de guardar un yaml cifrado.
-    Su uso principal es para guardar contraseñas con Ansible Vault.
-    """
-    file_path.parent.mkdir(parents=True, exist_ok=True)
-    plaintext_file = None
-    encrypted_file = None
 
-    try:
-        # Archivo temporal con los datos sin cifrar
-        with tempfile.NamedTemporaryFile(
-            mode="w",
-            suffix=".yaml",
-            dir=file_path.parent,
-            delete=False
-        ) as temp:
-            plaintext_file = Path(temp.name)
-            yaml.safe_dump(data, temp, sort_keys=False)
+def __encrypt_variable(value: str) -> str:
 
-        # Directorio temporal para el archivo cifrado
-        with tempfile.NamedTemporaryFile(
-            dir=file_path.parent,
-            delete=False
-        ) as temp:
-            encrypted_file = Path(temp.name)
+    result = subprocess.run(
+        [
+            "ansible-vault",
+            "encrypt_string",
+            "--vault-password-file",
+            str(VAULT_PASSWORD_FILE)
+        ],
+        input=value,
+        capture_output=True,
+        text=True,
+        check=True
+    )
 
-        # Cifrado mediante Ansible Vault
-        subprocess.run(
-            [
-                "ansible-vault",
-                "encrypt",
-                "--vault-password-file",
-                str(VAULT_PASSWORD_FILE),
-                "--output",
-                str(encrypted_file),
-                str(plaintext_file)
-            ],
-            check=True,
-            capture_output=True,
-            text=True
-        )
-
-        os.chmod(encrypted_file, 0o600)
-
-        # Sustituir el archivo de destino
-        os.replace(encrypted_file, file_path)
-
-    finally:
-        # Eliminar temporales incluso si falla el cifrado
-        for temp_file in (plaintext_file, encrypted_file):
-            if temp_file and temp_file.exists():
-                temp_file.unlink()
-
+    return result.stdout.strip()
 
 
 ### Funciones pensadas para ser expuestas ###
@@ -359,12 +322,12 @@ def add_node(name: str, role: str, ip_address: str, ssh_user: str, ssh_password:
         ANSIBLE_HOST: ip_address,
         ANSIBLE_USER: ssh_user,
         ANSIBLE_PORT: ssh_port,
-        ANSIBLE_PASSWORD: ssh_password,
-        ANSIBLE_BECOME_PASSWORD: become_password
+        ANSIBLE_PASSWORD: __encrypt_variable(ssh_password),
+        ANSIBLE_BECOME_PASSWORD: __encrypt_variable(become_password)
     }
 
     # Escritura host_vars encriptada
-    __write_encrypted_yaml(host_vars_file, host_vars)
+    __write_yaml(host_vars_file, host_vars)
 
     try:
         # Actualización del inventario

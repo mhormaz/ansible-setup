@@ -1,4 +1,4 @@
-- name: Instalar dependencias para el Node Executor
+- name: Instalación de dependencias para el Node Executor
   ansible.builtin.package:
     name:
       - python3-venv
@@ -6,12 +6,48 @@
     state: present
     update_cache: true
 
-- name: Crear entorno virtual del Node Executor
+- name: Creación entorno virtual del Node Executor
   ansible.builtin.command:
     cmd: python3 -m venv {{ NODE_EXECUTOR_DIR }}/.venv
     creates: "{{ NODE_EXECUTOR_DIR }}/.venv/bin/python"
 
-- name: Instalar dependencias python del Node Executor
+- name: Instalación de dependencias python del Node Executor
   ansible.builtin.pip:
     requirements: "{{ NODE_EXECUTOR_DIR }}/requirements.txt"
     virtualenv: "{{ NODE_EXECUTOR_DIR }}/.venv"
+
+
+# Entorno de configuración para cifrar datos
+- name: Creación de entorno de configuración
+  ansible.builtin.file:
+    path: "{{ ansible_facts.user_dir }}/.config/ansible"
+    state: directory
+    owner: "{{ ansible_user_id }}"
+    group: "{{ ansible_user_gid }}"
+    mode: '0700'
+
+- name: Comprobación de existencia del archivo de contraseñas
+  ansible.builtin.stat:
+    path: "{{ ansible_facts.user_dir }}/.config/ansible/vault-password"
+  register: vault_password_file
+
+- name: Generación de clave maestra para Ansible Vault
+  ansible.builtin.command:
+    argv:
+      - openssl
+      - rand
+      - -base64
+      - '48'
+  register: generated_vault_password
+  no_log: true
+  when: not vault_password_file.stat.exists
+
+- name: Guardar contraseña maestra de Vault
+  ansible.builtin.copy:
+    content: "{{ generated_vault_password.stdout }}\n"
+    dest: "{{ ansible_facts.user_dir }}/.config/ansible/vault-password"
+    owner: "{{ ansible_user_id }}"
+    group: "{{ ansible_user_gid }}"
+    mode: '0600'
+  no_log: true
+  when: not vault_password_file.stat.exists

@@ -4,10 +4,6 @@ all:
       children:
         workers:
           hosts:
-            worker1:
-            worker2:
-            worker3:
 
         control_planes:
           hosts:
-            control-plane:
