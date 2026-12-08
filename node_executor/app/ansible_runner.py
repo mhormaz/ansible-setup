@@ -54,7 +54,7 @@ def run_playbook(operation: str, limit:str | None = None) -> dict:
         }
     
     # Si no hay hosts, se indica
-    if available_hosts:
+    if not available_hosts:
         return {
             "success": False,
             "error": f"No hay nodos en el inventario que sean del grupo: {allowed_group}"

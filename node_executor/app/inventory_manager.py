@@ -116,7 +116,8 @@ def __load_yaml(file_path: Path) -> dict:
 
 def __write_yaml(file_path: Path, data: dict) -> None:
     """
-    Este método se encarga de escribir un archivo YAML. 
+    Este método se encarga de escribir un archivo YAML de forma segura.
+    Transforma a texto de forma segura, escapando caracteres especiales.
     """
 
     file_path.parent.mkdir(parents=True, exist_ok=True)
@@ -125,6 +126,25 @@ def __write_yaml(file_path: Path, data: dict) -> None:
     try:
         with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", dir=file_path.parent, delete=False) as temp_file:
             yaml.safe_dump(data, temp_file, sort_keys=False, allow_unicode=True)
+            temp_path = Path(temp_file.name)
+        os.replace(temp_path, file_path)
+
+    finally:
+        if temp_path and temp_path.exists():
+            temp_path.unlink()
+
+
+def __write_text(file_path: Path, content: str) -> None:
+    """
+    Este método se encarga de escribir texto en un archivo, creando un archivo temporal.
+    """
+
+    file_path.parent.mkdir(parents=True, exist_ok=True)
+    temp_path = None
+
+    try:
+        with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", dir=file_path.parent, delete=False) as temp_file:
+            temp_file.write(content)
             temp_path = Path(temp_file.name)
         os.replace(temp_path, file_path)
 
@@ -214,10 +234,11 @@ def __validate_node_conn(ip_address: str, ssh_user: str, ssh_port: int) -> None:
         raise ValueError("El puerto SSH debe estar entre 1 y 65535")
 
 
-def __encrypt_variable(value: str) -> str:
+def __encrypt_variable(name: str, value: str) -> str:
     """
     Este método se encarga de encriptar valores usando la clave de Ansible Vault.
-    La clave se genera automáticamente al preparar el nodo Control Plane.
+    Genera la clave valor que irá dentro del YAML correspondiente.
+    La clave que se usa para cifrar se genera automáticamente al preparar el nodo Control Plane.
     """
     result = subprocess.run(
         [
@@ -226,7 +247,9 @@ def __encrypt_variable(value: str) -> str:
             "--vault-password-file",
             str(VAULT_PASSWORD_FILE),
             "--encrypt-vault-id",
-            "default"
+            "default",
+            "--name",
+            name,
         ],
         input=value,
         capture_output=True,
@@ -329,13 +352,21 @@ def add_node(name: str, role: str, ip_address: str, ssh_user: str, ssh_port: int
         ANSIBLE_PORT: ssh_port,
     }
 
+    # Generación del YAML de las variables normales
+    yaml_content = yaml.safe_dump(
+        host_vars,
+        sort_keys=False,
+        allow_unicode=True
+    )
+
+    # Añadimos al YAML creado de forma segura las variables cifradas
     if ssh_password:
-            host_vars[ANSIBLE_PASSWORD] = __encrypt_variable(ssh_password)
+            yaml_content += "\n" + __encrypt_variable(ANSIBLE_PASSWORD, ssh_password) + "\n"
     if become_password:
-            host_vars[ANSIBLE_BECOME_PASSWORD] = __encrypt_variable(become_password)
+            yaml_content += "\n" + __encrypt_variable(ANSIBLE_BECOME_PASSWORD, become_password) + "\n"
 
     # Escritura host_vars encriptada
-    __write_yaml(host_vars_file, host_vars)
+    __write_text(host_vars_file, yaml_content)
 
     try:
         # Actualización del inventario
