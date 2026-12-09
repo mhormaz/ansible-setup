@@ -50,6 +50,12 @@ ANSIBLE_PASSWORD = "ansible_password"
 ANSIBLE_BECOME_PASSWORD = "ansible_become_password"
 
 
+# Clase para que el lector de yaml no intente resolver las variables encriptadas (por la palabra !vault)
+class AnsibleVaultLoader(yaml.SafeLoader):
+    pass
+
+AnsibleVaultLoader.add_constructor("!vault", lambda loader, node: loader.construct_scalar(node))
+
 
 ###############
 ## FUNCIONES ##
@@ -111,7 +117,7 @@ def __load_yaml(file_path: Path) -> dict:
     """
 
     with file_path.open("r", encoding="utf-8") as file:
-        return yaml.safe_load(file) or {}
+        return yaml.safe_load(file, Loader=AnsibleVaultLoader) or {}
 
 
 def __write_yaml(file_path: Path, data: dict) -> None:
