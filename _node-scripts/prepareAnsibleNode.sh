@@ -98,7 +98,7 @@ prepare_control_plane() {
 
     # Se usa una copia de estructura del inventario usando datos locales para ejecutar el playbook
     # Debe ejecutarse bajo el usuario que se planea usar para ansible
-    sudo -u ${TARGET_USER} bash -c "cd ${TARGET_DIR} && ansible-playbook -i inventario-local.yaml playbooks/kubernetes-control-plane.yaml -vvv -e '@all-variables.yaml' -e 'ansible_become_password=${BECOME_PASSWORD} ansible_password=${SSH_PASSWORD}'"
+    sudo -u ${TARGET_USER} bash -c "cd ${TARGET_DIR} && ansible-playbook -i inventario-local.yaml playbooks/kubernetes-control-plane.yaml -e '@all-variables.yaml' -e 'ansible_become_password=${BECOME_PASSWORD} ansible_password=${SSH_PASSWORD}'"
     unset BECOME_PASSWORD
 
     # Esperamos el resultado para completar la correcta ejecución

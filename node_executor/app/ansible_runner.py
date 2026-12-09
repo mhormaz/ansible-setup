@@ -86,7 +86,7 @@ def run_playbook(operation: str, limit:str | None = None) -> dict:
         selected_hosts = allowed_group
 
 
-    command = ["ansible-playbook", playbook, "--limit", selected_hosts, "--check", "--diff"]
+    command = ["ansible-playbook", playbook, "--limit", selected_hosts]
     try:
         result = subprocess.run(
             command,
