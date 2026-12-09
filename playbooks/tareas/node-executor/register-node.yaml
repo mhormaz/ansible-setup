@@ -9,4 +9,6 @@
       ip_address: "{{ ansible_default_ipv4.address }}"
       ssh_user: "{{ NODE_EXECUTOR_USER }}"
       ssh_port: "{{ NODE_EXECUTOR_SSH_PORT }}"
+      # Esta variable hay que declararla si se quiere usar esta tarea
+      become_password: "{{ NODE_EXECUTER_BECOME_PASSWORD }}"
     status_code: 201
