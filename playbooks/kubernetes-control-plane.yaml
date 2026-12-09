@@ -2,19 +2,7 @@
   hosts: control_planes
   gather_facts: true
 
-  vars_prompt:
-    - name: BECOME_PASSWORD_SUDO
-      prompt: "Introduce la contraseña de sudo del control-plane:"
-      private: true
-
   tasks:
-  # Guardamos la contraseña sudo de forma temporal para todo el playbook
-  # Es necesario para todas las task que usan become: true
-    - name: Configurar contraseña de privilegios (sudo)
-      ansible.builtin.set_fact:
-        ansible_become_password: "{{ BECOME_PASSWORD_SUDO }}"
-      no_log: true
-
     - name: Preparar nodo
       become: true
       ansible.builtin.import_tasks: ./tareas/nodes-tasks.yaml
@@ -40,7 +28,9 @@
 
     - name: Añadir nodo al inventario
       vars:
-        NODE_EXECUTER_BECOME_PASSWORD: "{{ BECOME_PASSWORD_SUDO }}"
+        # NODE_BECOME_PASSWORD se debe declarar para este playbook. 
+        # Debe ser la contraseña sudo del nodo que se quiere añadir
+        NODE_EXECUTER_BECOME_PASSWORD: "{{ ansible_become_password }}"
       ansible.builtin.import_tasks: ./tareas/node-executor/register-node.yaml
 
 

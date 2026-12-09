@@ -88,11 +88,15 @@ prepare_control_plane() {
     echo "PREPARACIÓN DEL NODO COMO CONTROL PLANE"
     echo "================================================="
 
-    echo "Debe introducir la contraseña de administrador (sudo) de ${TARGET_USER}"
+    # Leemos directamente del terminal, para que se frene la ejecución,
+    # ya que el script vendrá de una pipeline
+    read -r -s -p "Contraseña de administrador (sudo) de ${TARGET_USER}: " BECOME_PASSWORD </dev/tty
+    echo
 
     # Se usa una copia de estructura del inventario usando datos locales para ejecutar el playbook
     # Debe ejecutarse bajo el usuario que se planea usar para ansible
-    sudo -u ${TARGET_USER} bash -c "cd ${TARGET_DIR} && ansible-playbook -i inventario-local.yaml playbooks/kubernetes-control-plane.yaml -e '@all-variables.yaml'"
+    sudo -u ${TARGET_USER} ANSIBLE_BECOME_PASSWORD="${BECOME_PASSWORD}" bash -c "cd ${TARGET_DIR} && ansible-playbook -i inventario-local.yaml playbooks/kubernetes-control-plane.yaml -e '@all-variables.yaml'"
+    unset BECOME_PASSWORD
 
     # Esperamos el resultado para completar la correcta ejecución
     RESULT=$?
