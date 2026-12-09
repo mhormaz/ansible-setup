@@ -13,9 +13,3 @@
       become_password: "{{ NODE_EXECUTER_BECOME_PASSWORD }}"
       ssh_password: "{{ NODE_EXECUTER_PASSWORD }}"
     status_code: [200, 201, 422, 500]
-
-- name: Debug Petición
-  ansible.builtin.debug:
-    msg:
-      - "HTTP status: {{ api_response.status }}"
-      - "Respuesta: {{ api_response.json | default(api_response.content | default('Sin contenido')) }}"

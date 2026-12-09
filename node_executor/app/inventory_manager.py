@@ -117,7 +117,7 @@ def __load_yaml(file_path: Path) -> dict:
     """
 
     with file_path.open("r", encoding="utf-8") as file:
-        return yaml.safe_load(file, Loader=AnsibleVaultLoader) or {}
+        return yaml.load(file, Loader=AnsibleVaultLoader) or {}
 
 
 def __write_yaml(file_path: Path, data: dict) -> None:
