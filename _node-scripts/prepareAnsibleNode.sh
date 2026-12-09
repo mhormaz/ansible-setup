@@ -92,7 +92,7 @@ prepare_control_plane() {
 
     # Se usa una copia de estructura del inventario usando datos locales para ejecutar el playbook
     # Debe ejecutarse bajo el usuario que se planea usar para ansible
-    sudo -u ${TARGET_USER} bash -c "cd ${TARGET_DIR} && ansible-playbook -i inventario-local.yaml playbooks/kubernetes-control-plane.yaml -K -e '@all-variables.yaml'"
+    sudo -u ${TARGET_USER} bash -c "cd ${TARGET_DIR} && ansible-playbook -i inventario-local.yaml playbooks/kubernetes-control-plane.yaml -e '@all-variables.yaml'"
 
     # Esperamos el resultado para completar la correcta ejecución
     RESULT=$?
