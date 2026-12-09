@@ -13,8 +13,6 @@
       become_password: "{{ NODE_EXECUTER_BECOME_PASSWORD }}"
       ssh_password: "{{ NODE_EXECUTER_PASSWORD }}"
     status_code: [200, 201, 422, 500]
-    register: api_result
-    no_log: true
 
 - name: Debug Petición
   ansible.builtin.debug:
