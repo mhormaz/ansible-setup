@@ -80,7 +80,7 @@ register_worker() {
     echo "=========================="
 
     # Aprovisionamiento del nodo
-    RESPONSE=$(curl \
+    RESPONSE=$(curl --silent --show-error --fail-with-body \
         -X POST "${API_URL}/operations/configure_worker?limit=$HOSTNAME" \
         -H "Content-Type: application/json")
 
