@@ -63,7 +63,11 @@ register_worker() {
         ssh_password: (if $ssh_password == "" then null else $ssh_password end),
         become_password: (if $become_password == "" then null else $become_password end)
     }')
-      
+    
+    # Quitamos las constraseñas de las variables
+    unset SSH_PASSWORD
+    unset BECOME_PASSWORD
+
     # Regristro del nodo
     RESPONSE=$(curl --silent --show-error --fail-with-body \
         -X POST "${API_URL}/nodes" \
@@ -106,10 +110,10 @@ func_install() {
 
     register_worker
 
-    echo "================================================="
+    echo ==============================================================================
     echo "SE HA COMPLETADO LA INSTALACIÓN CORRECTAMENTE"
-    echo "Este nodo está listo para ser aprovisionado en el cluster"
-    echo "================================================="
+    echo "Este nodo ya está presente en el cluster"
+    echo ==============================================================================
 }
 
 func_install > >(tee -a $LOG_FILE_FULL) 2>&1
