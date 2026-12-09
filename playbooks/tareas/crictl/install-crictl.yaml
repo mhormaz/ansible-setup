@@ -1,4 +1,8 @@
 # Una serie de herramientas para hacer debugg del CRI
+- name: Mostrar versión de cri-tools
+  ansible.builtin.debug:
+    var: CRI_TOOLS_VERSION
+
 - name: Descargar el comprimido de crictl
   ansible.builtin.get_url:
     url: "https://github.com/kubernetes-sigs/cri-tools/releases/download/{{ CRI_TOOLS_VERSION }}/crictl-{{ CRI_TOOLS_VERSION }}-linux-amd64.tar.gz"
