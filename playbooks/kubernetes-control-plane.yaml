@@ -28,7 +28,7 @@
 
     - name: Añadir nodo al inventario
       vars:
-        NODE_EXECUTER_BECOME_PASSWORD: {{ ansible_become_password }}
+        NODE_EXECUTER_BECOME_PASSWORD: "{{ ansible_become_password }}"
       ansible.builtin.import_tasks: ./tareas/node-executor/register-node.yaml
 
 
