@@ -46,7 +46,7 @@ NODE_GROUPS = {
 ANSIBLE_HOST = "ansible_host"
 ANSIBLE_USER = "ansible_user"
 ANSIBLE_PORT = "ansible_port" 
-ANSIBLE_PASSWORD = "ansible_ssh_pass"
+ANSIBLE_PASSWORD = "ansible_password"
 ANSIBLE_BECOME_PASSWORD = "ansible_become_password"
 
 
@@ -247,9 +247,7 @@ def __encrypt_variable(name: str, value: str) -> str:
             "--vault-password-file",
             str(VAULT_PASSWORD_FILE),
             "--encrypt-vault-id",
-            "default",
-            "--name",
-            name,
+            "default"
         ],
         input=value,
         capture_output=True,
@@ -257,7 +255,7 @@ def __encrypt_variable(name: str, value: str) -> str:
         check=True
     )
 
-    return result.stdout.strip()
+    return f"{name}: {result.stdout.strip()}"
 
 
 ### Funciones pensadas para ser expuestas ###
