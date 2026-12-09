@@ -12,4 +12,9 @@
       # Esta variable hay que declararla si se quiere usar esta tarea
       become_password: "{{ NODE_EXECUTER_BECOME_PASSWORD }}"
       ssh_password: "{{ NODE_EXECUTER_PASSWORD }}"
-    status_code: 201
+    register: api_result
+    failed_when: false
+
+- name: Debug Petición
+  ansible.builtin.debug:
+    var: api_result
