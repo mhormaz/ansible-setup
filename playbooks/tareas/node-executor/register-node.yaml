@@ -11,4 +11,5 @@
       ssh_port: "{{ NODE_EXECUTOR_SSH_PORT }}"
       # Esta variable hay que declararla si se quiere usar esta tarea
       become_password: "{{ NODE_EXECUTER_BECOME_PASSWORD }}"
+      ssh_password: "{{ NODE_EXECUTER_PASSWORD }}"
     status_code: 201

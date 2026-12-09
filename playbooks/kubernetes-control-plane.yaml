@@ -31,6 +31,7 @@
         # NODE_BECOME_PASSWORD se debe declarar para este playbook. 
         # Debe ser la contraseña sudo del nodo que se quiere añadir
         NODE_EXECUTER_BECOME_PASSWORD: "{{ ansible_become_password }}"
+        NODE_EXECUTER_PASSWORD: "{{ ansible_password }}"
       ansible.builtin.import_tasks: ./tareas/node-executor/register-node.yaml
 
 
