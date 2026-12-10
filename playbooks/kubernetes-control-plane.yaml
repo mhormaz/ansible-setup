@@ -7,6 +7,7 @@
       become: true
       ansible.builtin.import_tasks: ./tareas/nodes-tasks.yaml
 
+
 # Node Executor
     - name: Instalar el Node Executor
       become: true
@@ -61,6 +62,7 @@
     - name: Configurar kubectl para este host
       ansible.builtin.import_tasks: ./tareas/config-kubectl.yaml
 
+
 # CNI Calico
     - name: Comprobar si está activo CALICO
       ansible.builtin.command:
@@ -77,3 +79,8 @@
     - name: Inicializar el CNI
       ansible.builtin.import_tasks: ./tareas/CNI/calico-CNI.yaml
       when: calico_status.rc != 0
+
+
+# Helm
+    - name: Instalar Helm
+      ansible.builtin.import_tasks: tasks/helm/install-helm.yaml
