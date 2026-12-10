@@ -83,4 +83,4 @@
 
 # Helm
     - name: Instalar Helm
-      ansible.builtin.import_tasks: tasks/helm/install-helm.yaml
+      ansible.builtin.import_tasks: ./tareas/helm/install-helm.yaml
