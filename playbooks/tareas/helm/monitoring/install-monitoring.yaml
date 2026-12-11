@@ -8,6 +8,7 @@
       - https://prometheus-community.github.io/helm-charts
       - --force-update
   changed_when: false
+  become: true
 
 - name: Actualización de los repositorios Helm
   ansible.builtin.command:
@@ -16,6 +17,7 @@
       - repo
       - update
   changed_when: false
+  become: true
   
 # Resolvemos las variables de la configuración, con los valores del inventario
 - name: Generación de la configuración de kube-prometheus-stack
@@ -23,6 +25,7 @@
     src: "./monitoring-config.yaml.j2"
     dest: /tmp/monitoring-values.yaml
     mode: '0644'
+  become: true
 
 # Instalar kube-prometheus-stack
 - name: Instalación de kube-prometheus-stack
