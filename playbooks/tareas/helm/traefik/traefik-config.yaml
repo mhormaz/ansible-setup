@@ -1,13 +1,19 @@
-# Tipo de servicio de Kubernetes
-service:
-  enabled: true
-  spec:
-    type: NodePort
+# Hacemos que traefik escuche or los puertos 80 y 443.
+# De esta forma podemos meter en el archivo hosts
+# la ip del control plane
+hostNetwork: true
 
-# Puertos de acceso
+deployment:
+  kind: DaemonSet
+
 ports:
   web:
-    nodePort: 30080
+    port: 80
+    hostPort: 80
 
   websecure:
-    nodePort: 30443
+    port: 443
+    hostPort: 443
+
+service:
+  enabled: false
