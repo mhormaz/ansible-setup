@@ -1,0 +1,33 @@
+# Estas tareas habilitan la api de métricas de kubernetes, tal que se pueden hacer
+# consultas de uso de recursos desde kubectl
+- name: Instalación de Metrics Server
+  ansible.builtin.command:
+    argv:
+      - kubectl
+      - apply
+      - -f
+      - https://github.com/kubernetes-sigs/metrics-server/releases/download/v0.9.1/components.yaml
+
+- name: Configuración de Metrics Server para aceptar certificados de Kubelet
+  ansible.builtin.command:
+    argv:
+      - kubectl
+      - patch
+      - deployment
+      - metrics-server
+      - --namespace
+      - kube-system
+      - --type=json
+      - -p
+      - '[{"op":"add","path":"/spec/template/spec/containers/0/args/-","value":"--kubelet-insecure-tls"}]'
+
+- name: Esperar a que Metrics Server esté disponible
+  ansible.builtin.command:
+    argv:
+      - kubectl
+      - rollout
+      - status
+      - deployment/metrics-server
+      - --namespace
+      - kube-system
+      - --timeout=120s

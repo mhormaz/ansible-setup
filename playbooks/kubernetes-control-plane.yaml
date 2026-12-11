@@ -92,6 +92,10 @@
 
 
 # Aplicar archivos de kubernetes
+    - name: Instlación de Metrics Server
+      ansible.builtin.import_tasks: ./tareas/metric-server/install-metric-server.yaml
+
+
     - name: Generar configuración del Ingress de Grafana
       ansible.builtin.template:
         src: "{{ playbook_dir }}/../kubernetes/ingress/grafana-ingress.yaml.j2"

@@ -30,7 +30,7 @@
       - traefik
       - --create-namespace
       - --values
-      - "./traefik-config.yaml"
+      - "{{ playbook_dir }}/tareas/helm/traefik/traefik-config.yaml"
       - --wait
       - --timeout
       - 5m
