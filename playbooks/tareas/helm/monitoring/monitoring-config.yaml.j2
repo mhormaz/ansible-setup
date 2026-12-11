@@ -1,0 +1,14 @@
+# Retención de logs de una semana
+prometheus:
+  prometheusSpec:
+    retention: 7d
+
+grafana:
+  # No guardamos las métricas de grafana por ahora
+  persistence:
+    enabled: false
+  # Indicamos la ruta en la que trabajará grafana
+  grafana.ini:
+    server:
+      root_url: "https://{{ CLUSTER_DOMAIN }}:30080/grafana/"
+      serve_from_sub_path: true

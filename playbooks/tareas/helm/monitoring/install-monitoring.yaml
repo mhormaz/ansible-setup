@@ -1,0 +1,45 @@
+- name: Adición del repositorio de Prometheus Community para Helm
+  ansible.builtin.command:
+    argv:
+      - helm
+      - repo
+      - add
+      - prometheus-community
+      - https://prometheus-community.github.io/helm-charts
+      - --force-update
+  changed_when: false
+
+- name: Actualización de los repositorios Helm
+  ansible.builtin.command:
+    argv:
+      - helm
+      - repo
+      - update
+  changed_when: false
+  
+# Resolvemos las variables de la configuración, con los valores del inventario
+- name: Generación de la configuración de kube-prometheus-stack
+  ansible.builtin.template:
+    src: "./monitoring-config.yaml.j2"
+    dest: /tmp/monitoring-values.yaml
+    mode: '0644'
+
+# Instalar kube-prometheus-stack
+- name: Instalación de kube-prometheus-stack
+  ansible.builtin.command:
+    argv:
+      - helm
+      - upgrade
+      - --install
+      - monitoring
+      - prometheus-community/kube-prometheus-stack
+      - --namespace
+      - monitoring
+      - --create-namespace
+      - --values
+      - "/tmp/monitoring-values.yaml"
+      - --wait
+      - --timeout
+      - 10m
+  environment:
+    KUBECONFIG: /etc/kubernetes/admin.conf

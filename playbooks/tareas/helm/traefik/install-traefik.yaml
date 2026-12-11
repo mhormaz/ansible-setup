@@ -1,0 +1,36 @@
+- name: Adición del repositorio de Prometheus Community para Helm
+  ansible.builtin.command:
+    argv:
+      - helm
+      - repo
+      - add
+      - traefik
+      - https://traefik.github.io/charts
+      - --force-update
+  changed_when: false
+
+- name: Actualización de los repositorios Helm
+  ansible.builtin.command:
+    argv:
+      - helm
+      - repo
+      - update
+  changed_when: false
+
+# Instalar kube-prometheus-stack
+- name: Instalar traefik
+  ansible.builtin.command:
+    argv:
+      - helm 
+      - upgrade 
+      - --install 
+      - traefik 
+      - traefik/traefik
+      - --namespace 
+      - traefik
+      - --create-namespace
+      - --values
+      - "./traefik-config.yaml"
+      - --wait
+      - --timeout
+      - 5m

@@ -84,3 +84,24 @@
 # Helm
     - name: Instalar Helm
       ansible.builtin.import_tasks: ./tareas/helm/install-helm.yaml
+
+
+# Instalación traefik para el ingress
+    - name: Instalar Traefik
+      ansible.builtin.import_tasks: ./tareas/helm/traefik/install-traefik.yaml
+
+
+# Aplicar archivos de kubernetes
+    - name: Generar configuración del Ingress de Grafana
+      ansible.builtin.template:
+        src: "{{ playbook_dir }}/../kubernetes/ingress/grafana-ingress.yaml.j2"
+        dest: /tmp/grafana-ingress.yaml
+        mode: '0644'
+
+    - name: Aplicar el Ingress de Grafana
+      ansible.builtin.command:
+        argv:
+          - kubectl
+          - apply
+          - -f
+          - /tmp/grafana-ingress.yaml"

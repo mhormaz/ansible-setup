@@ -1,6 +1,9 @@
 ansible_connection: ssh
 ansible_become_method: sudo
 
+# Dominio del cluster
+CLUSTER_DOMAIN: "cluster.local"
+
 # Versiones globales de kubernetes y de CRI-O
 KUBERNETES_VERSION: "v1.37"
 CRI_TOOLS_VERSION: "v1.37.0"
