@@ -5,6 +5,9 @@ hostNetwork: true
 
 deployment:
   kind: DaemonSet
+
+updateStrategy:
+  type: RollingUpdate
   rollingUpdate:
     maxUnavailable: 1
 
