@@ -21,7 +21,8 @@ tolerations:
 ports:
 # Hacemos que metrics y traefic no usen puertos del host
   metrics:
-    port: 9100
+    port: 9101
+    exposedPort: 9101
     hostPort: null
 
   traefik:
