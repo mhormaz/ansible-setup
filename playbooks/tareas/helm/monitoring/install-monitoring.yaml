@@ -43,3 +43,4 @@
       - 10m
   environment:
     KUBECONFIG: /etc/kubernetes/admin.conf
+  become: true
