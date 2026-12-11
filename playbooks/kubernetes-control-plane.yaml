@@ -90,6 +90,9 @@
     - name: Instalar Traefik
       ansible.builtin.import_tasks: ./tareas/helm/traefik/install-traefik.yaml
 
+# Instalación de 
+    - name: Instalar Monitoring
+      ansible.builtin.import_tasks: ./tareas/helm/monitoring/install-monitoring.yaml.yaml
 
 # Aplicar archivos de kubernetes
     - name: Instlación de Metrics Server
