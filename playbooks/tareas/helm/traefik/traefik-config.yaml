@@ -5,6 +5,8 @@ hostNetwork: true
 
 deployment:
   kind: DaemonSet
+  rollingUpdate:
+    maxUnavailable: 1
 
 ports:
   web:
