@@ -1,15 +1,13 @@
-# Exponer Traefik mediante NodePort
+# Tipo de servicio de Kubernetes
+service:
+  enabled: true
+  spec:
+    type: NodePort
+
+# Puertos de acceso
 ports:
   web:
-    port: 8000
-    exposedPort: 80
     nodePort: 30080
-    expose:
-      default: true
 
   websecure:
-    port: 8443
-    exposedPort: 443
     nodePort: 30443
-    expose:
-      default: true
