@@ -90,7 +90,7 @@
     - name: Instalar Traefik
       ansible.builtin.import_tasks: ./tareas/helm/traefik/install-traefik.yaml
 
-# Instalación de 
+# Instalación del stack prometheus+grafana
     - name: Instalar Monitoring
       ansible.builtin.import_tasks: ./tareas/helm/monitoring/install-monitoring.yaml.yaml
 
