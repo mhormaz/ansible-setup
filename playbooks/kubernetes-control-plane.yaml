@@ -92,7 +92,7 @@
 
 # Instalación del stack prometheus+grafana
     - name: Instalar Monitoring
-      ansible.builtin.import_tasks: ./tareas/helm/monitoring/install-monitoring.yaml.yaml
+      ansible.builtin.import_tasks: ./tareas/helm/monitoring/install-monitoring.yaml
 
 # Aplicar archivos de kubernetes
     - name: Instlación de Metrics Server
