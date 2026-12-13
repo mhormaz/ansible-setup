@@ -3,6 +3,15 @@ prometheus:
   prometheusSpec:
     retention: 7d
 
+# Se permite la ejecución Jobs en los nodos control-plane
+prometheusOperator:
+  admissionWebhooks:
+    patch:
+      tolerations:
+        - key: node-role.kubernetes.io/control-plane
+          operator: Exists
+          effect: NoSchedule
+
 grafana:
   # No guardamos las métricas de grafana por ahora
   persistence:
