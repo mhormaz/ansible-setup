@@ -5,12 +5,6 @@ prometheus:
 
 
 # Se permite la ejecución de pods en los nodos control-plane para este stack
-grafana:
-  tolerations:
-    - key: node-role.kubernetes.io/control-plane
-      operator: Exists
-      effect: NoSchedule
-
 prometheusOperator:
   tolerations:
     - key: node-role.kubernetes.io/control-plane
@@ -46,6 +40,11 @@ alertmanager:
 
 
 grafana:
+  # Indicamos las tolerancias para el control-plane
+  tolerations:
+    - key: node-role.kubernetes.io/control-plane
+      operator: Exists
+      effect: NoSchedule
   # No guardamos las métricas de grafana por ahora
   persistence:
     enabled: false
