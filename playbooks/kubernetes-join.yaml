@@ -7,6 +7,22 @@
       become: true
       ansible.builtin.import_tasks: ./tareas/cluster-ops/join-cluster.yaml
 
+    - name: Espera para que Kubernetes registre el nodo
+      ansible.builtin.command:
+        argv:
+          - kubectl
+          - get
+          - node
+          - "{{ NODE_EXECUTER_HOSTNAME }}"
+      delegate_to: "{{ groups['control_planes'][0] }}"
+      register: node_registration
+      until: node_registration.rc == 0
+      retries: 30
+      delay: 5
+      changed_when: false
+      environment:
+        KUBECONFIG: /etc/kubernetes/admin.conf
+
     - name: Asignar rol al nodo
       ansible.builtin.command:
         cmd: >-
