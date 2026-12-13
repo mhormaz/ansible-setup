@@ -39,7 +39,7 @@ ALLOWED_OPERATIONS = {
     },
     OP_RESET_NODE: {
         "playbook": "playbooks/kubernetes-remove-node",
-        "group": K8SNODES_GROUP
+        "group": WORKER_GROUP
     }
 }
 
