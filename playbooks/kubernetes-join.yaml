@@ -20,6 +20,7 @@
       retries: 30
       delay: 5
       changed_when: false
+      become: true
       environment:
         KUBECONFIG: /etc/kubernetes/admin.conf
 
