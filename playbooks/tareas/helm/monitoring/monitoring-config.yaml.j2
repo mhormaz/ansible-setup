@@ -3,14 +3,31 @@ prometheus:
   prometheusSpec:
     retention: 7d
 
-# Se permite la ejecución Jobs en los nodos control-plane
+# Se permite la ejecución de pods en los nodos control-plane para este stack
+grafana:
+  tolerations:
+    - key: node-role.kubernetes.io/control-plane
+      operator: Exists
+      effect: NoSchedule
+
 prometheusOperator:
+  tolerations:
+    - key: node-role.kubernetes.io/control-plane
+      operator: Exists
+      effect: NoSchedule
+
   admissionWebhooks:
     patch:
       tolerations:
         - key: node-role.kubernetes.io/control-plane
           operator: Exists
           effect: NoSchedule
+
+kube-state-metrics:
+  tolerations:
+    - key: node-role.kubernetes.io/control-plane
+      operator: Exists
+      effect: NoSchedule
 
 grafana:
   # No guardamos las métricas de grafana por ahora
