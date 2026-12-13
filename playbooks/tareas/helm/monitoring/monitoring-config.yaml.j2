@@ -60,8 +60,10 @@ grafana:
     httpGet:
       path: /api/health
   startupProbe:
-    enabled: true
-    path: /grafana/healthz
+    httpGet:
+      path: /grafana/healthz
+      port: grafana
+      scheme: HTTP
     periodSeconds: 10
     timeoutSeconds: 5
     failureThreshold: 30
