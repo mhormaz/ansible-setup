@@ -72,7 +72,14 @@ register_worker() {
     RESPONSE=$(curl --silent --show-error --fail-with-body \
         -X POST "${API_URL}/nodes" \
         -H "Content-Type: application/json" \
-        -d "$PAYLOAD")
+        -d "$PAYLOAD") || CURL_EXIT_CODE=$?
+
+    CURL_EXIT_CODE=${CURL_EXIT_CODE:-0}
+    if [[ $CURL_EXIT_CODE -ne 0 ]]; then
+        echo "[ERROR] Hubo un error al registrar el nodo:"
+        echo "$RESPONSE" | python3 -m json.tool
+        exit 1
+    fi
 
     echo "[OK] Se ha registrado el nodo correctamente:"
     # Formateamos la respuesta con python aprovechando que lo necesitamos
@@ -86,7 +93,14 @@ register_worker() {
     # Aprovisionamiento del nodo
     RESPONSE=$(curl --silent --show-error --fail-with-body \
         -X POST "${API_URL}/operations/configure_worker?limit=$HOSTNAME" \
-        -H "Content-Type: application/json")
+        -H "Content-Type: application/json") || CURL_EXIT_CODE=$?
+
+    CURL_EXIT_CODE=${CURL_EXIT_CODE:-0}
+    if [[ $CURL_EXIT_CODE -ne 0 ]]; then
+        echo "[ERROR] Hubo un error al aprovisionar el nodo:"
+        echo "$RESPONSE" | python3 -m json.tool
+        exit 1
+    fi
 
     echo "[OK] Se ha aprovisionado correctamente el nodo:"
     echo "$RESPONSE" | python3 -m json.tool
@@ -98,7 +112,14 @@ register_worker() {
 
     # Aprovisionamiento del nodo
     RESPONSE=$(curl --silent --show-error --fail-with-body \
-        -X POST "${API_URL}/nodes/${HOSTNAME}/joincluster")
+        -X POST "${API_URL}/nodes/${HOSTNAME}/joincluster") || CURL_EXIT_CODE=$?
+
+    CURL_EXIT_CODE=${CURL_EXIT_CODE:-0}
+    if [[ $CURL_EXIT_CODE -ne 0 ]]; then
+        echo "[ERROR] Hubo un error al incorporar el nodo al cluster:"
+        echo "$RESPONSE" | python3 -m json.tool
+        exit 1
+    fi
 
     echo "[OK] Se ha unido correctamente el nodo al cluster:"
     echo "$RESPONSE" | python3 -m json.tool

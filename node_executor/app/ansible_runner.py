@@ -34,11 +34,11 @@ ALLOWED_OPERATIONS = {
         "group": WORKER_GROUP
     },
     OP_REMOVE_NODE: {
-        "playbook": "playbooks/kubernetes-remove-node",
+        "playbook": "playbooks/kubernetes-remove-node.yaml",
         "group": CONTROL_PLANE_GROUP
     },
     OP_RESET_NODE: {
-        "playbook": "playbooks/kubernetes-remove-node",
+        "playbook": "playbooks/kubernetes-remove-node.yaml",
         "group": WORKER_GROUP
     }
 }
