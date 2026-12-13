@@ -53,6 +53,7 @@ grafana:
     server:
       root_url: "http://{{ CLUSTER_DOMAIN }}/grafana/"
       serve_from_sub_path: true
+  # "Forzamos" las rutas de los probes para que funcione correctamente.
   livenessProbe:
     httpGet:
       path: /grafana/healthz

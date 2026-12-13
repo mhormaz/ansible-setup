@@ -5,10 +5,15 @@
   become: true
 
   tasks:
+    - name: Debug nodos a limpiar
+      ansible.builtin.debug:
+        msg: "Limpiando Kubernetes en {{ inventory_hostname }}"
+
     - name: Ejecución de kubeadm reset
       ansible.builtin.command:
         argv:
           - kubeadm
           - reset
           - --force
-          - --cri-socket={{ CRI_SOCKET }}
+          - --cri-socket
+          - "{{ CRI_SOCKET }}"

@@ -118,12 +118,15 @@ async def edit_node(name: str, node: NodeUpdate):
 
 @app.delete("/nodes/{name}")
 async def delete_node(name: str):
-   
-    # Primero se intenta borrar del cluster
-    result = remove_node_from_cluster(name)
-    if not result["success"]:
-        raise HTTPException(status_code=500, detail=str(result))
     
+    try:
+        # Primero se intenta borrar del cluster
+        result = remove_node_from_cluster(name)
+        if not result["success"]:
+            raise HTTPException(status_code=500, detail=str(result))
+    except Exception as error:
+        raise HTTPException(status_code=500, detail=str(result))
+
     try:
         # Después, del inventario. Mostramos la respuesta de la api
         return remove_node(name)

@@ -108,7 +108,7 @@ def run_playbook(operation: str, limit: str = None, extra_vars: str = None) -> d
     # Añadimos variables extra a la ejecución
     if extra_vars:
         command.extend(["-e", extra_vars])
-
+    print(command)
     try:
         result = subprocess.run(
             command,
@@ -155,12 +155,11 @@ def remove_node(node_name: str):
     """
     Este método se encarga de eliminar un nodo del cluster.
     """
-    try:
-        # Primero eliminamos el nodo del cluster , si falla, 
-        # se corta la ejecución y no se borra del inventario
-        result = run_playbook(OP_REMOVE_NODE, extra_vars=f"node_to_remove={node_name}")
-
-        # Luego eliminamos su configuración
-        result = run_playbook(OP_RESET_NODE, limit=node_name)
-    finally:
-        return result
+    # Primero eliminamos el nodo del cluster , si falla, 
+    # se corta la ejecución y no se borra del inventario
+    result = run_playbook(OP_REMOVE_NODE, extra_vars=f"node_to_remove={node_name}")
+    print(result)
+    # Luego eliminamos su configuración
+    result = run_playbook(OP_RESET_NODE, limit=node_name)
+    print(result)
+    return result
