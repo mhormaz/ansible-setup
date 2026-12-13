@@ -17,8 +17,3 @@
   become: true
   register: kubeadm_join_result
   no_log: true
-
-- name: Mostrar resultado de kubeadm join
-  ansible.builtin.debug:
-    var: kubeadm_join_result.stdout_lines
-  when: kubeadm_join_result is changed

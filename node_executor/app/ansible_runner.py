@@ -38,7 +38,7 @@ ALLOWED_OPERATIONS = {
         "group": CONTROL_PLANE_GROUP
     },
     OP_RESET_NODE: {
-        "playbook": "playbooks/kubernetes-remove-node.yaml",
+        "playbook": "playbooks/kubernetes-kubeadm-reset.yaml",
         "group": WORKER_GROUP
     }
 }
@@ -158,8 +158,6 @@ def remove_node(node_name: str):
     # Primero eliminamos el nodo del cluster , si falla, 
     # se corta la ejecución y no se borra del inventario
     result = run_playbook(OP_REMOVE_NODE, extra_vars=f"node_to_remove={node_name}")
-    print(result)
     # Luego eliminamos su configuración
     result = run_playbook(OP_RESET_NODE, limit=node_name)
-    print(result)
     return result
