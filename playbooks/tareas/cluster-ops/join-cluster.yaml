@@ -16,7 +16,7 @@
     creates: /etc/kubernetes/kubelet.conf
   become: true
   register: kubeadm_join_result
-#  no_log: true
+  no_log: true
 
 - name: Mostrar resultado de kubeadm join
   ansible.builtin.debug:

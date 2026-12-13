@@ -56,3 +56,12 @@ grafana:
   livenessProbe:
     httpGet:
       path: /grafana/healthz
+  readinessProbe:
+    httpGet:
+      path: /api/health
+  startupProbe:
+    enabled: true
+    path: /grafana/healthz
+    periodSeconds: 10
+    timeoutSeconds: 5
+    failureThreshold: 30

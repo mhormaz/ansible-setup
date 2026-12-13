@@ -43,7 +43,7 @@
       - "/tmp/monitoring-values.yaml"
       - --wait
       - --timeout
-      - 3m
+      - 10m
   environment:
     KUBECONFIG: /etc/kubernetes/admin.conf
   become: true
