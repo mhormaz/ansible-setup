@@ -11,19 +11,35 @@ from node_executor.app.inventory_manager import WORKER_GROUP, CONTROL_PLANE_GROU
 ANSIBLE_PROJECT_DIR = Path(__file__).resolve().parents[2]
 
 # Playbooks permitidos
+OP_CONFIGURE_WORKER = "configure_worker"
+OP_CONFIGURE_CONTROL_PLANE = "configure_control_plane"
+OP_JOIN_CLUSTER = "join_cluster"
+OP_REMOVE_NODE = "remove_node"
+"""
+Para esta operación se debe indicar una variable extra: "node_to_remove"
+"""
+OP_RESET_NODE = "reset_node"
 ALLOWED_OPERATIONS = {
     # Los playbooks solo se ejecutan si la máquina pertenece a ese grupo
-    "configure_worker": {
+    OP_CONFIGURE_WORKER: {
         "playbook": "playbooks/kubernetes-nodes.yaml",
         "group": WORKER_GROUP
     },
-    "configure_control_plane": {
+    OP_CONFIGURE_CONTROL_PLANE: {
         "playbook": "playbooks/kubernetes-control-plane.yaml",
         "group": CONTROL_PLANE_GROUP
     },
-    "join_cluster": {
+    OP_JOIN_CLUSTER: {
         "playbook": "playbooks/kubernetes-join.yaml",
         "group": WORKER_GROUP
+    },
+    OP_REMOVE_NODE: {
+        "playbook": "playbooks/kubernetes-remove-node",
+        "group": CONTROL_PLANE_GROUP
+    },
+    OP_RESET_NODE: {
+        "playbook": "playbooks/kubernetes-remove-node",
+        "group": K8SNODES_GROUP
     }
 }
 
@@ -31,10 +47,11 @@ ALLOWED_OPERATIONS = {
 ## FUNCIONES ##
 ###############
 
-def run_playbook(operation: str, limit:str | None = None) -> dict:
+def run_playbook(operation: str, limit: str = None, extra_vars: str = None) -> dict:
     """
     Ejecuta un playbook de Ansible en función de la operación seleccionada.
     Se permite la ejecución de la operación en máquinas concretas (limit).
+    Además, se permite poner variables para el playbook (parámetro -e)
     """
 
     # Resolvemos la operación y su grupo permitido
@@ -87,6 +104,11 @@ def run_playbook(operation: str, limit:str | None = None) -> dict:
 
 
     command = ["ansible-playbook", playbook, "--limit", selected_hosts]
+
+    # Añadimos variables extra a la ejecución
+    if extra_vars:
+        command.extend(["-e", extra_vars])
+
     try:
         result = subprocess.run(
             command,
@@ -126,4 +148,19 @@ def join_node(node_name: str):
     # En tal caso habría que añadir más lógica
 
     # Ejecutar la operación de incorporación
-    return run_playbook("join_cluster", limit=node_name)
+    return run_playbook(OP_JOIN_CLUSTER, limit=node_name)
+
+
+def remove_node(node_name: str):
+    """
+    Este método se encarga de eliminar un nodo del cluster.
+    """
+    try:
+        # Primero eliminamos el nodo del cluster , si falla, 
+        # se corta la ejecución y no se borra del inventario
+        result = run_playbook(OP_REMOVE_NODE, extra_vars=f"node_to_remove={node_name}")
+
+        # Luego eliminamos su configuración
+        result = run_playbook(OP_RESET_NODE, limit=node_name)
+    finally:
+        return result

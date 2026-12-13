@@ -1,0 +1,36 @@
+- name: Eliminación de un nodo del cluster Kubernetes
+  hosts: control_planes
+  gather_facts: false
+  become: true
+
+  tasks:
+    - name: Marcar nodo como no utilizable
+      ansible.builtin.command:
+        argv:
+          - kubectl
+          - cordon
+          - "{{ node_to_remove }}"
+      environment:
+        KUBECONFIG: /etc/kubernetes/admin.conf
+
+    - name: Drenar los pods del nodo
+      ansible.builtin.command:
+        argv:
+          - kubectl
+          - drain
+          - "{{ node_to_remove }}"
+          - --ignore-daemonsets
+          - --delete-emptydir-data
+          - --timeout=120s
+      environment:
+        KUBECONFIG: /etc/kubernetes/admin.conf
+
+    - name: Eliminar el nodo del cluster
+      ansible.builtin.command:
+        argv:
+          - kubectl
+          - delete
+          - node
+          - "{{ node_to_remove }}"
+      environment:
+        KUBECONFIG: /etc/kubernetes/admin.conf

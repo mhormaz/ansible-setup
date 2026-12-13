@@ -1,7 +1,7 @@
 from fastapi import FastAPI, HTTPException
 # Validador para clases
 from pydantic import BaseModel, Field, SecretStr
-from node_executor.app.ansible_runner import run_playbook, join_node
+from node_executor.app.ansible_runner import run_playbook, join_node, remove_node as remove_node_from_cluster
 from node_executor.app.inventory_manager import get_nodes, add_node, update_node, remove_node
 
 
@@ -57,9 +57,17 @@ async def list_nodes():
         raise HTTPException(status_code=500, detail=str(error))
 
 
-# Las operaciones son: configure_worker, configure_control_plane
+
 @app.post("/operations/{operation}")
 async def execute_operation(operation: str, limit: str | None = None):
+    """
+    Las operaciones son: \n
+    - configure_worker
+    - configure_control_plane
+    - join_cluster
+    - remove_node
+    - reset_node
+    """
     result = run_playbook(operation, limit)
     if not result["success"]:
         raise HTTPException(status_code=500, detail=result)
@@ -110,9 +118,15 @@ async def edit_node(name: str, node: NodeUpdate):
 
 @app.delete("/nodes/{name}")
 async def delete_node(name: str):
+   
+    # Primero se intenta borrar del cluster
+    result = remove_node_from_cluster(name)
+    if not result["success"]:
+        raise HTTPException(status_code=500, detail=str(result))
+    
     try:
+        # Después, del inventario. Mostramos la respuesta de la api
         return remove_node(name)
-
     except Exception as error:
         raise HTTPException(status_code=404, detail=str(error))
     
