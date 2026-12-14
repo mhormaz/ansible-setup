@@ -9,6 +9,49 @@ if [[ -z "$API_URL" ]]; then
     exit 1
 fi
 
+
+# Mediciones de tiempos de cada fase
+declare -a PHASE_TIMES=()
+
+# Inicio del script
+SCRIPT_START=$(date +%s)
+
+log_duration() {
+    local function="$1"
+    local start="$2"
+    local end=$(date +%s)
+
+    local duration=$((end - start))
+
+    PHASE_TIMES+=("${function}|${duration}")
+}
+
+format_duration() {
+    local secs=$1
+    printf "%02d:%02d:%02d" "$((secs / 3600))" "$(((secs % 3600) / 60))" "$((secs % 60))"
+}
+
+show_execution_summary() {
+    local end=$(date +%s)
+    local total_duration=$((end - SCRIPT_START))
+
+    echo "==========================================="
+    echo "           TIEMPOS DE EJECUCIÓN"
+    echo "==========================================="
+
+    for entry in "${PHASE_TIMES[@]}"; do
+        local function="${entry%%|*}"
+        local duration="${entry##*|}"
+
+        printf "%-35s%s\n" "$function" "$(format_duration "$duration")"
+    done
+
+    echo "-------------------------------------------"
+    printf "%-35s%s\n" "TIEMPO TOTAL" "$(format_duration "$total_duration")"
+    echo "==========================================="
+}
+
+
 # Creamos logs
 LOG_DIR="/var/log/installBasick8sNode"
 mkdir -p $LOG_DIR
@@ -18,14 +61,20 @@ LOG_FILE="basick8sNode_$TIMESTAMP.log"
 LOG_FILE_FULL=${LOG_DIR}/${LOG_FILE}
 
 packages_debian() {
+    local start=$(date +%s) # Comienzo
+
     echo "================================================"
     echo "ACTUALIZAMOS INDICES Y DESCARGAMOS SSH Y PYTHON3"
     echo "================================================"
     # jq es una librería utilitaria para crear el cuerpo de las peticiones
     apt-get update && apt-get -y install ssh python3 python3-debian jq
+
+    log_duration "Instalar dependencias" "$start" # Fin
 }
 
 register_worker() {
+    local start=$(date +%s) # Comienzo
+
     local HOSTNAME=$(hostname -s)
     # Recuperamos la primera columna ya que el resto son vacías
     local IP_ADDRESS=$(hostname -I | awk '{print $1}')
@@ -123,6 +172,8 @@ register_worker() {
 
     echo "[OK] Se ha unido correctamente el nodo al cluster:"
     echo "$RESPONSE" | python3 -m json.tool
+
+    log_duration "Registro del nodo" "$start" # Fin
 }
 
 func_install() {
@@ -139,6 +190,9 @@ func_install() {
 
 func_install > >(tee -a $LOG_FILE_FULL) 2>&1
 
+show_execution_summary
+
 echo "=============================================================================="
-echo "SE HA CREADO UN REGISTRO DE LOGS EN: $LOG_FILE_FULL"
+echo "SE HA CREADO UN REGISTRO DE LOGS EN:"
+echo "$LOG_FILE_FULL"
 echo "=============================================================================="

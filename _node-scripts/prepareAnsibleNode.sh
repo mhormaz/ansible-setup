@@ -2,6 +2,49 @@
 # y todas las ejecuciones de comandos (-x) y errores (-o) se muestran por consola
 set -euo pipefail
 
+
+# Mediciones de tiempos de cada fase
+declare -a PHASE_TIMES=()
+
+# Inicio del script
+SCRIPT_START=$(date +%s)
+
+log_duration() {
+    local function="$1"
+    local start="$2"
+    local end=$(date +%s)
+
+    local duration=$((end - start))
+
+    PHASE_TIMES+=("${function}|${duration}")
+}
+
+format_duration() {
+    local secs=$1
+    printf "%02d:%02d:%02d" "$((secs / 3600))" "$(((secs % 3600) / 60))" "$((secs % 60))"
+}
+
+show_execution_summary() {
+    local end=$(date +%s)
+    local total_duration=$((end - SCRIPT_START))
+
+    echo "==========================================="
+    echo "           TIEMPOS DE EJECUCIÓN"
+    echo "==========================================="
+
+    for entry in "${PHASE_TIMES[@]}"; do
+        local function="${entry%%|*}"
+        local duration="${entry##*|}"
+
+        printf "%-35s%s\n" "$function" "$(format_duration "$duration")"
+    done
+
+    echo "-------------------------------------------"
+    printf "%-35s%s\n" "TIEMPO TOTAL" "$(format_duration "$total_duration")"
+    echo "==========================================="
+}
+
+
 # Variable con la ruta para descargar un tar del repositorio
 REPO_URL="https://codeload.github.com/mhormaz/ansible-setup/tar.gz/refs/heads/main"
 # Variable de la ruta del repo descargado
@@ -24,6 +67,8 @@ LOG_FILE_FULL=${LOG_DIR}/${LOG_FILE}
 
 # Función para instalar Ansible en Debian
 ansible_debian() {
+    local start=$(date +%s) # Comienzo
+
     echo "================================================="
     echo "ACTUALIZAMOS INDICES Y DESCARGAMOS GPG, WGET, SSH, CA-CERTIFICATES Y TAR"
     echo "================================================="
@@ -53,9 +98,13 @@ EOF
     echo "ACTUALIZAMOS INDICES Y DESCARGAMOS ANSIBLE"
     echo "================================================="
     apt-get update && apt-get install -y ansible
+
+    log_duration "Instalar dependencias" "$start" # Fin
 }
 
 repo_download() {
+    local start=$(date +%s) # Comienzo
+
     local TARGET_HOME
 
     echo "================================================="
@@ -80,9 +129,12 @@ repo_download() {
     chown -R "$TARGET_USER:$(id -gn "$TARGET_USER")" "$TARGET_DIR"
 
     echo "[OK] Repositorio descargado correctamente en ${TARGET_DIR}."
+
+    log_duration "Instalar dependencias" "$start" # Fin
 }
 
 prepare_control_plane() {
+    local start=$(date +%s) # Comienzo
 
     echo "================================================="
     echo "PREPARACIÓN DEL NODO COMO CONTROL PLANE"
@@ -112,7 +164,9 @@ prepare_control_plane() {
     echo "[OK] Playbook ejecutado correctamente."
 
     # Pequeño break para evitar que los mensajes salgan mal
-    RESULT=$?
+    #RESULT=$?
+
+    log_duration "Instalar dependencias" "$start" # Fin
 }
 
 func_install() {
@@ -130,11 +184,13 @@ func_install() {
     echo "la máquina seleccionada:"
     echo "curl -s \"https://raw.githubusercontent.com/mhormaz/ansible-setup/refs/heads/main/_node-scripts/prepareBasicNode.sh\" | sudo bash -s \"http://$NODE_EXECUTOR_API_DEFAULT\""
     echo "=============================================================================="
-
-    echo "=============================================================================="
-    echo "SE HA CREADO UN REGISTRO DE LOGS EN: $LOG_FILE_FULL"
-    echo "=============================================================================="
 }
 
 func_install > >(tee -a $LOG_FILE_FULL) 2>&1
 
+show_execution_summary
+
+echo "=============================================================================="
+echo "SE HA CREADO UN REGISTRO DE LOGS EN:"
+echo "$LOG_FILE_FULL"
+echo "=============================================================================="
