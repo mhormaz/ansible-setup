@@ -155,9 +155,9 @@ register_worker() {
     echo "$RESPONSE" | python3 -m json.tool
 
 
-    echo "=========================="
+    echo "========================"
     echo "INCORPORACIÓN AL CLUSTER"
-    echo "=========================="
+    echo "========================"
 
     # Aprovisionamiento del nodo
     RESPONSE=$(curl --silent --show-error --fail-with-body \

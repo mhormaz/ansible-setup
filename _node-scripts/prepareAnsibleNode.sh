@@ -69,9 +69,9 @@ LOG_FILE_FULL=${LOG_DIR}/${LOG_FILE}
 ansible_debian() {
     local start=$(date +%s) # Comienzo
 
-    echo "================================================="
+    echo "========================================================================"
     echo "ACTUALIZAMOS INDICES Y DESCARGAMOS GPG, WGET, SSH, CA-CERTIFICATES Y TAR"
-    echo "================================================="
+    echo "========================================================================"
     # Actualizamos los índices de los repositorios para bajarnos las últimas versiones de los paquetes
     apt-get update && apt-get -y install ca-certificates gpg ssh wget tar
 
@@ -94,9 +94,9 @@ cat <<EOF | tee /etc/apt/sources.list.d/ansible.sources > /dev/null
     Signed-By: /usr/share/keyrings/ansible-archive-keyring.gpg
 EOF
     
-    echo "================================================="
-    echo "ACTUALIZAMOS INDICES Y DESCARGAMOS ANSIBLE"
-    echo "================================================="
+    echo "======================================================"
+    echo "      ACTUALIZAMOS INDICES Y DESCARGAMOS ANSIBLE      "
+    echo "======================================================"
     apt-get update && apt-get install -y ansible
 
     log_duration "Instalar dependencias" "$start" # Fin
@@ -107,9 +107,9 @@ repo_download() {
 
     local TARGET_HOME
 
-    echo "================================================="
-    echo "DESCARGA DEL REPOSITORIO ANSIBLE"
-    echo "================================================="
+    echo "============================================"
+    echo "      DESCARGA DEL REPOSITORIO ANSIBLE      "
+    echo "============================================"
 
     # Usuario que ejecuta el script
     TARGET_USER="$(logname)"
@@ -136,9 +136,9 @@ repo_download() {
 prepare_control_plane() {
     local start=$(date +%s) # Comienzo
 
-    echo "================================================="
-    echo "PREPARACIÓN DEL NODO COMO CONTROL PLANE"
-    echo "================================================="
+    echo "==================================================="
+    echo "      PREPARACIÓN DEL NODO COMO CONTROL PLANE      "
+    echo "==================================================="
 
     # Leemos directamente del terminal, para que se frene la ejecución,
     # ya que el script vendrá de una pipeline
