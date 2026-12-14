@@ -130,7 +130,7 @@ repo_download() {
 
     echo "[OK] Repositorio descargado correctamente en ${TARGET_DIR}."
 
-    log_duration "Descarga del repositorio de Ansible" "$start" # Fin
+    log_duration "Descarga del Inventario Ansible" "$start" # Fin
 }
 
 prepare_control_plane() {
