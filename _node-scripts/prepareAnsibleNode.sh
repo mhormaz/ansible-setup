@@ -130,7 +130,7 @@ repo_download() {
 
     echo "[OK] Repositorio descargado correctamente en ${TARGET_DIR}."
 
-    log_duration "Instalar dependencias" "$start" # Fin
+    log_duration "Descarga del repositorio de Ansible" "$start" # Fin
 }
 
 prepare_control_plane() {
@@ -166,7 +166,7 @@ prepare_control_plane() {
     # Pequeño break para evitar que los mensajes salgan mal
     #RESULT=$?
 
-    log_duration "Instalar dependencias" "$start" # Fin
+    log_duration "Preparar nodo como control plane" "$start" # Fin
 }
 
 func_install() {
