@@ -2,8 +2,7 @@
 - name: Limpieza de la configuración de Kubernetes del nodo
   hosts: k8sNodes
   gather_facts: false
-  become: true
-
+  
   tasks:
     - name: Ejecución de kubeadm reset
       ansible.builtin.command:
@@ -13,3 +12,30 @@
           - --force
           - --cri-socket
           - "{{ CRI_SOCKET }}"
+      become: true
+      register: kubeadm_reset
+      changed_when: kubeadm_reset.rc == 0
+      failed_when: kubeadm_reset.rc != 0
+
+    - name: Limpiar las configuraciones del CNI
+      become: true
+      ansible.builtin.file:
+        path: "{{ item }}"
+        state: absent
+      loop:
+        - /etc/cni/net.d
+        - /var/lib/cni
+        - /run/cni
+        
+    - name: Limpiar configuraciones de Kubernetes y CNI específicos
+      become: true
+      ansible.builtin.file:
+        path: "{{ item }}"
+        state: absent
+      loop:
+        - /etc/kubernetes
+        - /var/lib/kubelet
+        - /var/lib/etcd
+        - /etc/calico
+        - /var/lib/calico
+        - /run/flannel

@@ -63,22 +63,9 @@
       ansible.builtin.import_tasks: ./tareas/config-kubectl.yaml
 
 
-# CNI Calico
-    - name: Comprobar si está activo CALICO
-      ansible.builtin.command:
-        argv:
-          - kubectl
-          - wait
-          - tigerastatus
-          - --all
-          - "--for=jsonpath={.status.conditions[?(@.type==\"Available\")].status}=True"
-      register: calico_status
-      changed_when: false
-      failed_when: false
-
+# CNI Flannel
     - name: Inicializar el CNI
-      ansible.builtin.import_tasks: ./tareas/CNI/calico-CNI.yaml
-      when: calico_status.rc != 0
+      ansible.builtin.import_tasks: ./tareas/CNI/flannel-CNI-tasks.yaml
 
 
 # Helm
@@ -90,9 +77,11 @@
     - name: Instalar Traefik
       ansible.builtin.import_tasks: ./tareas/helm/traefik/install-traefik.yaml
 
+
 # Instalación del stack prometheus+grafana
     - name: Instalar Monitoring
       ansible.builtin.import_tasks: ./tareas/helm/monitoring/install-monitoring.yaml
+
 
 # Aplicar archivos de kubernetes
     - name: Instlación de Metrics Server

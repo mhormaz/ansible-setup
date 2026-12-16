@@ -1,0 +1,19 @@
+- name: Istalación del plugin Flannel
+  ansible.builtin.command:
+    argv:
+      - kubectl 
+      - apply 
+      - -f 
+      - "https://github.com/flannel-io/flannel/releases/download/{{ FLANNEL_VERSION }}/kube-flannel.yml"
+
+- name: Esperar a que Flannel se configure
+  ansible.builtin.command:
+    argv:
+      - kubectl
+      - rollout
+      - status
+      - daemonset/kube-flannel-ds
+      - -n
+      - kube-flannel
+      - --timeout=300s
+  changed_when: false
