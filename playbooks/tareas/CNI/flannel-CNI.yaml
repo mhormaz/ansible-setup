@@ -29,3 +29,16 @@
       - kube-flannel
       - --timeout=300s
   changed_when: false
+
+# Reiniciamos CRIO y Kubelet
+- name: Reiniciar CRI-O
+  become: true
+  ansible.builtin.systemd:
+    name: crio
+    state: restarted
+
+- name: Reiniciar kubelet
+  become: true
+  ansible.builtin.systemd:
+    name: kubelet
+    state: restarted
