@@ -67,7 +67,7 @@ packages_debian() {
     echo "ACTUALIZAMOS INDICES Y DESCARGAMOS SSH Y PYTHON3"
     echo "================================================"
     # jq es una librería utilitaria para crear el cuerpo de las peticiones
-    apt-get update && apt-get -y install ssh python3 python3-debian jq
+    apt-get update && apt-get -y install openssh-server python3 python3-debian jq
 
     log_duration "Instalar dependencias" "$start" # Fin
 }
@@ -159,7 +159,7 @@ register_worker() {
     echo "INCORPORACIÓN AL CLUSTER"
     echo "========================"
 
-    # Aprovisionamiento del nodo
+    # Incorporación del nodo al cluster
     RESPONSE=$(curl --silent --show-error --fail-with-body \
         -X POST "${API_URL}/nodes/${HOSTNAME}/joincluster") || CURL_EXIT_CODE=$?
 

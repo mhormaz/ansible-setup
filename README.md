@@ -7,8 +7,8 @@ Para preparar un nodo para el control plane ejecuta el script:
 curl -s -H "Cache-Control: no-cache, no-store" -H "Pragma: no-cache" "https://raw.githubusercontent.com/mhormaz/ansible-setup/refs/heads/main/_node-scripts/prepareAnsibleNode.sh" | sudo bash
 ```
 
-Para preparar un nodo worker, ejecuta el siguiente script:
+Una vez está listo el control plane, se ejecuta el script que se muestra por consola al resto de nodos que se quieren añadir al cluster. El comando tendrá un aspecto como el siguiente:
 
 ```sh
-curl -s -H "Cache-Control: no-cache, no-store" -H "Pragma: no-cache" "https://raw.githubusercontent.com/mhormaz/ansible-setup/refs/heads/main/_node-scripts/prepareBasicNode.sh" | sudo bash
+curl -s "https://raw.githubusercontent.com/mhormaz/ansible-setup/refs/heads/main/_node-scripts/prepareBasicNode.sh" | sudo bash -s "http://192.168.1.48:8001"
 ```

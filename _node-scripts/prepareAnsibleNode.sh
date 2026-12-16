@@ -73,7 +73,7 @@ ansible_debian() {
     echo "ACTUALIZAMOS INDICES Y DESCARGAMOS GPG, WGET, SSH, CA-CERTIFICATES Y TAR"
     echo "========================================================================"
     # Actualizamos los índices de los repositorios para bajarnos las últimas versiones de los paquetes
-    apt-get update && apt-get -y install ca-certificates gpg ssh wget tar
+    apt-get update && apt-get -y install ca-certificates gpg openssh-server wget tar
 
     echo "================================================="
     echo "INSTALAMOS REPO DE ANSIBLE"
