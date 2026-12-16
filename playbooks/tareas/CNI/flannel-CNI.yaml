@@ -1,10 +1,22 @@
+- name: Descargar manifiesto de Flannel
+  ansible.builtin.get_url:
+    url: "https://github.com/flannel-io/flannel/releases/download/{{ FLANNEL_VERSION }}/kube-flannel.yml"
+    dest: /tmp/kube-flannel.yml
+    mode: '0644'
+
+- name: Configurar CIDR de Flannel
+  ansible.builtin.replace:
+    path: /tmp/kube-flannel.yml
+    regexp: '"Network": "10\.244\.0\.0/16"'
+    replace: '"Network": "{{ CLUSTER_CIDR }}"'
+
 - name: Istalación del plugin Flannel
   ansible.builtin.command:
     argv:
-      - kubectl 
-      - apply 
-      - -f 
-      - "https://github.com/flannel-io/flannel/releases/download/{{ FLANNEL_VERSION }}/kube-flannel.yml"
+      - kubectl
+      - apply
+      - -f
+      - /tmp/kube-flannel.yml
 
 - name: Esperar a que Flannel se configure
   ansible.builtin.command:
