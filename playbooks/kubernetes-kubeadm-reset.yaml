@@ -17,6 +17,30 @@
       changed_when: kubeadm_reset.rc == 0
       failed_when: kubeadm_reset.rc != 0
 
+# Detenemos el kubelet para hacer la limpieza (no es necesario activarlo de nuevo)
+# se activará solo si se vuelve a incorporar de nuevo el nodo al cluster
+    - name: Detener kubelet
+      become: true
+      ansible.builtin.systemd:
+        name: kubelet
+        state: stopped
+
+# Interfaces de red que se quedan
+    - name: Limpiar interfaces CNI
+      become: true
+      ansible.builtin.command:
+        argv:
+          - ip
+          - link
+          - delete
+          - "{{ item }}"
+      loop:
+        - cni0
+        - flannel.1
+      failed_when: false
+      changed_when: false
+
+# Lugares comunes de configuración
     - name: Limpiar las configuraciones del CNI
       become: true
       ansible.builtin.file:
@@ -26,7 +50,7 @@
         - /etc/cni/net.d
         - /var/lib/cni
         - /run/cni
-        
+
     - name: Limpiar configuraciones de Kubernetes y CNI específicos
       become: true
       ansible.builtin.file:

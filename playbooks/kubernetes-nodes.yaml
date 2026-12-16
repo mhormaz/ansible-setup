@@ -6,3 +6,16 @@
     - name: Preparar nodo
       become: true
       ansible.builtin.import_tasks: ./tareas/nodes-tasks.yaml
+
+# Reiniciamos CRIO y Kubelet
+    - name: Reiniciar CRI-O
+      become: true
+      ansible.builtin.systemd:
+        name: crio
+        state: restarted
+
+    - name: Reiniciar kubelet
+      become: true
+      ansible.builtin.systemd:
+        name: kubelet
+        state: restarted
