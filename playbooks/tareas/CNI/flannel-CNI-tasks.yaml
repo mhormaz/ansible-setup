@@ -1,0 +1,17 @@
+- name: Comprobar si está activo FLANNEL
+  ansible.builtin.command:
+    argv:
+      - kubectl
+      - rollout
+      - status
+      - daemonset/kube-flannel-ds
+      - -n
+      - kube-flannel
+      - --timeout=5s
+  register: flannel_status
+  changed_when: false
+  failed_when: false
+
+- name: Inicializar el CNI
+  ansible.builtin.import_tasks: ./flannel-CNI.yaml
+  when: flannel_status.rc != 0

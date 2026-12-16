@@ -19,8 +19,10 @@ CRI_SOCKET: "unix:///var/run/crio/crio.sock"
 # así que usaremos este rango por defecto
 CLUSTER_CIDR: 193.168.0.0/16
 
-# Versión de CALICO, que es el CNI elegido
+# Versión de CALICO, que es el CNI (antiguo)
 CALICO_VERSION: v3.33.0
+# Versión de Flannel, el nuevo CNI
+FLANNEL_VERSION: "v0.28.11"
 
 # Variables para el servicio node-executor
 NODE_EXECUTER_HOSTNAME: "{{ ansible_facts.hostname }}"
