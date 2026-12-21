@@ -9,6 +9,7 @@
   community.general.modprobe:
     name: br_netfilter
     state: present
+    persistent: present # Aseguramos que se mantenga tras los reinicios
 
 - name: Activar reenvio de IPv4 (parámetros para kubernetes)
   ansible.builtin.sysctl:
