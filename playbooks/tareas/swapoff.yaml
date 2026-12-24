@@ -20,3 +20,29 @@
     regexp: '^(\s*[^#].*\s+swap\s+.*)$'
     replace: '# \1'
     backup: true
+
+# Pude que automáticamente se genere la swap de forma automática debido a GRUB
+# De esta forma se desactiva por completo
+- name: Comprobar si el parámetro systemd.swap=0 está configurado
+  ansible.builtin.command:
+    argv:
+      - grep
+      - -q
+      - 'systemd.swap=0'
+      - /etc/default/grub
+  register: grub_swap_check
+  changed_when: false
+  failed_when: false
+
+- name: Añadir systemd.swap=0 a GRUB
+  ansible.builtin.replace:
+    path: /etc/default/grub
+    regexp: '^(GRUB_CMDLINE_LINUX_DEFAULT=")(.*)(")$'
+    replace: '\1\2 systemd.swap=0\3'
+  when: grub_swap_check.rc != 0
+  register: grub_swap_config
+
+- name: Actualizar configuración de GRUB
+  ansible.builtin.command:
+    cmd: update-grub
+  when: grub_swap_config.changed | default(false)
