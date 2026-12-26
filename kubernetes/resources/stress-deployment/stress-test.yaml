@@ -1,3 +1,11 @@
+# Namespace
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: load-test
+
+# Aplicación de stress
+---
 apiVersion: apps/v1
 kind: Deployment
 metadata:
