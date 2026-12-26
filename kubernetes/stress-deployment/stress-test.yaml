@@ -4,8 +4,9 @@ kind: Namespace
 metadata:
   name: load-test
 
-# Aplicación de pruebas de carga (CPU, RAM y DISCO)
+
 ---
+# Aplicación de pruebas de carga (CPU, RAM y DISCO)
 apiVersion: apps/v1
 kind: Deployment
 metadata:
