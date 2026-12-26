@@ -42,16 +42,48 @@ spec:
           args:
             - "--cpu"
             - "1"
+            - "--io"
+            - "1"
+
             - "--vm"
             - "1"
-            - "--vm-bytes"
-            - "256M"
-            - "--vm-hang"
+
+            # Estrés de memoria
+            - "--vm-bytes" 
+            - "1G"
+            - "--vm-stride"
+            - "4096"
+            - "--vm-keep"
+
+            # Estrés al disco (solo escritura)
+            - "--hdd"
             - "1"
+            - "--hdd-bytes"
+            - "1G"
+
+            - "--verbose"
           resources:
             requests:
               cpu: 250m
               memory: 128Mi
             limits:
               cpu: "1"
-              memory: 512Mi
+              memory: 2Gi
+
+        # Pruebas de lectura de disco. Creamos un archivo y lo leemos de firma infinita, ignorando la caché
+        - name: disk-read
+          image: debian:13-slim
+          command: ["/bin/sh", "-c"]
+          args:
+            - |
+              dd if=/dev/zero of=/tmp/test-file bs=1M count=1024 status=none
+              while true; do
+                dd if=/tmp/test-file of=/dev/null bs=1M iflag=direct status=none
+              done
+          resources:
+            requests:
+              cpu: 50m
+              memory: 32Mi
+            limits:
+              cpu: 250m
+              memory: 128Mi
