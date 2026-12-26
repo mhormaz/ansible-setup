@@ -4,7 +4,7 @@ kind: Namespace
 metadata:
   name: load-test
 
-# Aplicación de stress
+# Aplicación de pruebas de carga (CPU, RAM y DISCO)
 ---
 apiVersion: apps/v1
 kind: Deployment
@@ -42,7 +42,7 @@ spec:
             matchLabels:
               app: stress-test
 
-# Contenedor con aplicación de generación de carga de CPU y RAM
+# Contenedor con aplicación de generación de carga de CPU y RAM (stress)
       containers:
         - name: stress
           image: polinux/stress:latest
@@ -78,7 +78,8 @@ spec:
               cpu: "1"
               memory: 2Gi
 
-        # Pruebas de lectura de disco. Creamos un archivo y lo leemos de firma infinita, ignorando la caché
+# Contenedor con Pruebas de lectura de disco. 
+# Creamos un archivo (primera linea) y lo leemos de forma infinita (bucle while true), ignorando la caché (iflag=direct)
         - name: disk-read
           image: debian:13-slim
           command: ["/bin/sh", "-c"]
