@@ -16,7 +16,7 @@ metadata:
     app: stress-test
 spec:
 # Valor de réplicas por defecto (número mínimo de nodos worker)
-  replicas: 6
+  replicas: 2
   selector:
     matchLabels:
       app: stress-test
