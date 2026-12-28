@@ -1,0 +1,63 @@
+# Namespace
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: load-test
+
+
+---
+# Aplicación de pruebas de carga (CPU, RAM y DISCO)
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: stress-test
+  namespace: load-test
+  labels:
+    app: stress-test
+spec:
+# Valor de réplicas por defecto (número mínimo de nodos worker)
+  replicas: 6
+  selector:
+    matchLabels:
+      app: stress-test
+  template:
+    metadata:
+      labels:
+        app: stress-test
+    spec:
+      # Evitamos ejecutar los pods de carga en el control plane
+      affinity:
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+              - matchExpressions:
+                  - key: node-role.kubernetes.io/control-plane
+                    operator: DoesNotExist
+
+# Contenedor con aplicación de generación de carga de CPU y RAM (stress)
+      containers:
+        - name: stress
+          image: polinux/stress:latest
+          command: ["stress"]
+          args:
+            - "--cpu"
+            - "1"
+
+            - "--vm"
+            - "1"
+
+            # Estrés de memoria
+            - "--vm-bytes" 
+            - "1G"
+            - "--vm-stride"
+            - "4096"
+            - "--vm-keep"
+
+            - "--verbose"
+          resources:
+            requests:
+              cpu: 250m
+              memory: 128Mi
+            limits:
+              cpu: 1
+              memory: 2Gi
