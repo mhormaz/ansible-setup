@@ -35,6 +35,7 @@ spec:
                     operator: DoesNotExist
 
       # Repartición de pods sobre los nodos
+      # (no es necesario, ya que por defecto los control plane no se usan para ejecutar pods - "taint")
       topologySpreadConstraints:
         - maxSkew: 1
           topologyKey: kubernetes.io/hostname

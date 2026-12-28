@@ -25,7 +25,8 @@ spec:
       labels:
         app: stress-test
     spec:
-      # Evitamos ejecutar los pods de carga en el control plane
+      # Evitamos ejecutar los pods de carga en el control plane 
+      # (no es necesario, ya que por defecto los control plane no se usan para ejecutar pods - "taint")
       affinity:
         nodeAffinity:
           requiredDuringSchedulingIgnoredDuringExecution:

@@ -15,8 +15,9 @@ metadata:
   labels:
     app: stress-test
 spec:
-# Valor de réplicas por defecto (número mínimo de nodos worker)
-  replicas: 2
+# 6 réplicas de golpe, en la configuración de dos nodos, 2 cores y 4 cores, debería distribuirse
+# ese número de pods en cada nodo (2 pods en el nodo con dos cores, 4 pods en el nodo con cuatro cores)
+  replicas: 6
   selector:
     matchLabels:
       app: stress-test
@@ -24,15 +25,8 @@ spec:
     metadata:
       labels:
         app: stress-test
-    spec:
       # Evitamos ejecutar los pods de carga en el control plane
-      affinity:
-        nodeAffinity:
-          requiredDuringSchedulingIgnoredDuringExecution:
-            nodeSelectorTerms:
-              - matchExpressions:
-                  - key: node-role.kubernetes.io/control-plane
-                    operator: DoesNotExist
+      # (no es necesario, ya que por defecto los control plane no se usan para ejecutar pods - "taint")
 
 # Contenedor con aplicación de generación de carga de CPU y RAM (stress)
       containers:
@@ -56,8 +50,8 @@ spec:
             - "--verbose"
           resources:
             requests:
-              cpu: 250m
-              memory: 128Mi
+              cpu: 1
+              memory: 1Gi
             limits:
               cpu: 1
               memory: 2Gi
