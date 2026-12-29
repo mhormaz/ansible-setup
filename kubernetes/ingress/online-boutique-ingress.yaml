@@ -1,0 +1,22 @@
+# Ingress de la aplicación real de prueba "online-boutique"
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: online-boutique
+  namespace: online-boutique
+spec:
+  ingressClassName: traefik
+  rules:
+    # Es un host diferente y único ya que esta tienda de prueba necesita trabajar desde la raíz "/"
+    # y esta es una forma sencilla de hacerlo, solo hay que configurar el hosts de una máquina para 
+    # ver la interfaz
+    - host: shop.cluster.local
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: frontend
+                port:
+                  number: 80
